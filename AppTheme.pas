@@ -33,6 +33,7 @@ type
     procedure DrawStatusPanel(StatusBar: TStatusBar; Panel: TStatusPanel;
       const ARect: TRect);
     procedure ApplyControlThemes(AControl: TControl);
+    procedure PaintWorkspace(Sender:TObject);
   public
     procedure ApplyToForm(AForm: TCustomForm);
   end;
@@ -211,6 +212,14 @@ begin
   ThemeLine:=RGBToColor(214,222,231);
 end;
 
+procedure TMenuThemePainter.PaintWorkspace(Sender:TObject);
+var P:TPanel;
+begin
+  P:=TPanel(Sender);P.Canvas.Brush.Color:=ThemeBackground;P.Canvas.FillRect(P.ClientRect);
+  P.Canvas.Pen.Color:=RGBToColor(214,222,233);P.Canvas.Brush.Color:=P.Color;
+  P.Canvas.RoundRect(0,0,P.ClientWidth-1,P.ClientHeight-1,16,16);
+end;
+
 procedure TWorkspaceSurface.Paint;
 begin
   Canvas.Brush.Color:=ThemeBackground;
@@ -340,6 +349,7 @@ procedure ApplyModernTheme(AForm: TCustomForm);
 var I: Integer; Painter: TMenuThemePainter; FoundPainter: Boolean;
 begin
   if AForm = nil then Exit;
+
   LoadThemeColors;
   {$IFDEF WINDOWS}AForm.Font.Name := 'Segoe UI';{$ENDIF}
   AForm.Font.Size := 9;
@@ -347,7 +357,6 @@ begin
   AForm.Color := ThemeBackground;
   AForm.DoubleBuffered := True;
   StyleControl(AForm);
-  {$IFDEF WINDOWS}
   Painter := nil;
   FoundPainter := False;
   for I := 0 to AForm.ComponentCount - 1 do
@@ -357,11 +366,12 @@ begin
       Break;
     end;
   if not FoundPainter then Painter := TMenuThemePainter.Create(AForm);
-  Painter.ApplyToForm(AForm);
-  ApplyCaptionColor(AForm);
-  {$ENDIF}
+  {$IFDEF WINDOWS}Painter.ApplyToForm(AForm);ApplyCaptionColor(AForm);{$ENDIF}
+  for I:=0 to AForm.ComponentCount-1 do
+    if(AForm.Components[I]is TPanel)and(TPanel(AForm.Components[I]).Tag=164001)then
+      TPanel(AForm.Components[I]).OnPaint:=@Painter.PaintWorkspace;
   ApplyFormPreferences(AForm);
+
 end;
 
 end.
-

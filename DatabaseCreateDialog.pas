@@ -4,65 +4,64 @@ unit DatabaseCreateDialog;
 
 interface
 
-uses Classes;
+uses Forms, Controls, StdCtrls, Grids, Classes;
 
 function ExecuteDatabaseCreateDialog(AOwner:TComponent;const ServerName,InitialPath,InitialAlias:string;
   Files,PageLengths:TStrings;var PageSize:Integer;var CharacterSet:string;
   var Dialect:Integer;var RegisterDatabase:Boolean;var AliasName:string):Boolean;
 
-implementation
-
-uses SysUtils, Forms, Controls, StdCtrls, Grids, Dialogs, AppTheme;
-
 type
-  TDatabaseCreateForm=class(TForm)
-  private
-    FFiles,FOptions:TStringGrid;
-    FRegister:TCheckBox;
-    FAlias:TEdit;
+  TDatabaseCreateForm = class(TForm)
+  published
+    Label1: TLabel;
+    Label2: TLabel;
+    FFiles: TStringGrid;
+    Label3: TLabel;
+    FOptions: TStringGrid;
+    FRegister: TCheckBox;
+    Label4: TLabel;
+    FAlias: TEdit;
+    Button1: TButton;
+    Button2: TButton;
     procedure Accept(Sender:TObject);
     procedure RegisterChanged(Sender:TObject);
+  private
+    FUIReady:Boolean;
   public
     constructor CreateDialog(AOwner:TComponent;const ServerName,InitialPath,InitialAlias:string);
   end;
 
+implementation
+
+{$R *.lfm}
+
+uses SysUtils, Dialogs, AppTheme;
+
+
+
 constructor TDatabaseCreateForm.CreateDialog(AOwner:TComponent;const ServerName,InitialPath,InitialAlias:string);
-var L:TLabel;B:TButton;
 begin
-  inherited CreateNew(AOwner);
-  Caption:='データベースの作成';BorderStyle:=bsDialog;Position:=poOwnerFormCenter;
-  ClientWidth:=510;ClientHeight:=500;
-  L:=TLabel.Create(Self);L.Parent:=Self;L.SetBounds(12,10,485,22);
-  L.Caption:='サーバー:  '+ServerName;
-  L:=TLabel.Create(Self);L.Parent:=Self;L.SetBounds(12,42,485,20);L.Caption:='ファイル(E):';
-  FFiles:=TStringGrid.Create(Self);FFiles.Parent:=Self;FFiles.SetBounds(12,64,486,128);
-  FFiles.ColCount:=2;FFiles.RowCount:=6;FFiles.FixedCols:=0;FFiles.FixedRows:=1;
+  inherited Create(AOwner);
+  Label1.Caption:='サーバー:  '+ServerName;
   FFiles.Cells[0,0]:='ファイル名';FFiles.Cells[1,0]:='サイズ (ページ)';
-  FFiles.ColWidths[0]:=330;FFiles.ColWidths[1]:=145;FFiles.DefaultRowHeight:=22;
-  FFiles.Options:=[goEditing,goThumbTracking];FFiles.Cells[0,1]:=InitialPath;
-  L:=TLabel.Create(Self);L.Parent:=Self;L.SetBounds(12,202,485,20);L.Caption:='オプション(P):';
-  FOptions:=TStringGrid.Create(Self);FOptions.Parent:=Self;FOptions.SetBounds(12,224,486,82);
-  FOptions.ColCount:=2;FOptions.RowCount:=3;FOptions.FixedCols:=0;FOptions.FixedRows:=0;
-  FOptions.ColWidths[0]:=300;FOptions.ColWidths[1]:=180;FOptions.DefaultRowHeight:=25;
-  FOptions.Options:=[goEditing,goThumbTracking];
+  FFiles.ColWidths[0]:=330;FFiles.ColWidths[1]:=145;FFiles.Cells[0,1]:=InitialPath;
+  FOptions.ColWidths[0]:=300;FOptions.ColWidths[1]:=180;
   FOptions.Cells[0,0]:='ページサイズ';FOptions.Cells[1,0]:='4096';
   FOptions.Cells[0,1]:='デフォルト文字コード';FOptions.Cells[1,1]:='UTF8';
   FOptions.Cells[0,2]:='SQL ダイアレクト';FOptions.Cells[1,2]:='3';
-  FRegister:=TCheckBox.Create(Self);FRegister.Parent:=Self;FRegister.SetBounds(14,318,480,24);
-  FRegister.Caption:='データベースを登録';FRegister.Checked:=True;FRegister.OnChange:=@RegisterChanged;
-  L:=TLabel.Create(Self);L.Parent:=Self;L.SetBounds(14,353,82,22);L.Caption:='エイリアス(A):';
-  FAlias:=TEdit.Create(Self);FAlias.Parent:=Self;FAlias.SetBounds(106,349,392,26);FAlias.Text:=InitialAlias;
-  B:=TButton.Create(Self);B.Parent:=Self;B.SetBounds(315,454,88,30);B.Caption:='OK';B.Default:=True;B.OnClick:=@Accept;
-  B:=TButton.Create(Self);B.Parent:=Self;B.SetBounds(410,454,88,30);B.Caption:='キャンセル';B.Cancel:=True;B.ModalResult:=mrCancel;
+  FAlias.Text:=InitialAlias;
+  FUIReady:=True;
   ApplyModernTheme(Self);
 end;
 
 procedure TDatabaseCreateForm.RegisterChanged(Sender:TObject);
-begin FAlias.Enabled:=FRegister.Checked;end;
+begin
+  if not FUIReady then Exit; FAlias.Enabled:=FRegister.Checked;end;
 
 procedure TDatabaseCreateForm.Accept(Sender:TObject);
 var I,N,P:Integer;S,CS:string;Seen:TStringList;
 begin
+  if not FUIReady then Exit;
   try
     FFiles.EditorMode:=False;FOptions.EditorMode:=False;
     Seen:=TStringList.Create;

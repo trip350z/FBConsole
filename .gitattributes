@@ -1,0 +1,5 @@
+*.pdf binary
+*.png binary
+*.ico binary
+*.res binary
+third_party/fpc/COPYING* -whitespace

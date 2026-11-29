@@ -31,7 +31,7 @@ type
 procedure CreatePermissionView(AOwner:TComponent;ParentControl:TWinControl;
   Connection:TIBConnection;Transaction:TSQLTransaction;const TableName:string);
 implementation
-uses Math,Types,ExtCtrls,StdCtrls,ConsoleImages;
+uses Math, Types, ExtCtrls, StdCtrls, ConsoleImages;
 
 function TPermissionMatrix.FindPrincipal(const Principal:string;Kind:Integer):Integer;
 var I:Integer;
@@ -78,7 +78,7 @@ var Q:TSQLQuery;I,C,J,Kind,GrantValue:Integer;Principal,Privilege,FieldName,Gran
 begin
   Q:=TSQLQuery.Create(nil);
   try
-    Q.Database:=Connection;Q.Transaction:=Transaction;
+    Q.Database:=Connection;Q.Transaction:=Transaction;Q.ReadOnly:=True;
     Q.SQL.Text:='SELECT TRIM(RDB$USER) AS GRANTEE,RDB$USER_TYPE AS GRANTEE_TYPE,'+
       'TRIM(RDB$PRIVILEGE) AS PRIVILEGE_CODE,COALESCE(RDB$GRANT_OPTION,0) AS GRANT_OPTION,'+
       'TRIM(RDB$GRANTOR) AS GRANTOR,TRIM(RDB$FIELD_NAME) AS COLUMN_NAME '+

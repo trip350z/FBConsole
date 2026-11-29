@@ -1,6 +1,6 @@
 program TablePermissionsTest;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses Interfaces,Forms,SysUtils,SQLDB,SQLDBLib,IBConnection,TablePermissions;
+uses FBConnectionCompat,Interfaces,Forms,SysUtils,SQLDB,SQLDBLib,IBConnection,TablePermissions;
 type
   TPermissionAccess=class(TPermissionMatrix)
     function CellHint(AColumn,ARow:Integer):string;
@@ -22,7 +22,7 @@ end;
 begin
  if ParamCount<>2 then begin WriteLn('TablePermissionsTest <fbclient> <new scratch database>');Halt(2);end;
  if FileExists(ParamStr(2)) then raise Exception.Create('Refusing to reuse an existing database');
- Application.Initialize;Loader:=TSQLDBLibraryLoader.Create(nil);Connection:=TIBConnection.Create(nil);
+ Application.Initialize;Loader:=TSQLDBLibraryLoader.Create(nil);Connection:=TFBCompatibleConnection.Create(nil);
  Transaction:=TSQLTransaction.Create(nil);Query:=TSQLQuery.Create(nil);Window:=TForm.CreateNew(nil);
  try
   Loader.ConnectionType:='Firebird';Loader.LibraryName:=ParamStr(1);Loader.Enabled:=True;

@@ -1,0 +1,18 @@
+object SnapshotForm: TSnapshotForm
+  ClientWidth = 950
+  ClientHeight = 580
+  Position = poOwnerFormCenter
+  OnClose = Closed
+  object Status: TStatusBar
+    Align = alBottom
+    Height = 24
+    SimplePanel = True
+  end
+  object G: TStringGrid
+    Align = alClient
+    FixedCols = 0
+    RowCount = 2
+    DefaultColWidth = 180
+    Options = [goFixedVertLine,goFixedHorzLine,goVertLine,goHorzLine,goRangeSelect,goColSizing,goRowSelect]
+  end
+end

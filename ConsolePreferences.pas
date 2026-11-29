@@ -17,7 +17,7 @@ procedure RefreshPreferences;
 function Attribute(H:TSynSQLSyn;Index:Integer):TSynHighlighterAttributes;
 function UppercaseIdentifiers(const SQL:string):string;
 implementation
-uses IniFiles,StdCtrls;
+uses IniFiles, StdCtrls;
 var Loaded:Boolean=False;
 function FileName:string;
 begin Result:=ExtractFilePath(ParamStr(0))+'config'+PathDelim+'options.ini';end;
@@ -72,6 +72,9 @@ end;
 procedure ApplyEditor(Editor:TSynEdit;const Value:TConsolePreferences);
 var H:TSynSQLSyn;I:Integer;A:TSynHighlighterAttributes;
 begin
+ // SynEdit skips default key bindings while its owner is streaming an LFM.
+ // Preserve designer-defined bindings; initialize only an empty collection.
+ if Editor.Keystrokes.Count=0 then Editor.SetDefaultKeystrokes;
  Editor.Font.Name:=Value.SQLFontName;Editor.Font.Size:=Value.SQLFontSize;Editor.Color:=clWhite;Editor.Font.Color:=clBlack;
  if not (Editor.Highlighter is TSynSQLSyn)then begin H:=TSynSQLSyn.Create(Editor);H.SQLDialect:=sqlFirebird40;Editor.Highlighter:=H;end else H:=TSynSQLSyn(Editor.Highlighter);
  for I:=0 to SyntaxCount-1 do begin A:=Attribute(H,I);with Value.Syntax[I] do begin if DefaultForeground then A.Foreground:=clNone else A.Foreground:=Foreground;if DefaultBackground then A.Background:=clNone else A.Background:=Background;A.Style:=Style;end;end;

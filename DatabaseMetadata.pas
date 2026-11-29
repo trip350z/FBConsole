@@ -11,7 +11,7 @@ function ExtractDatabaseMetadata(ADatabase: TSQLConnection;
 
 implementation
 
-uses SysUtils, TableMetadata;
+uses SysUtils, IBConnection, FBCompatibility, TableMetadata;
 
 function QI(const S: string): string;
 begin
@@ -93,7 +93,7 @@ begin
     Result.Add('');
 
     OpenQuery(Q, 'SELECT TRIM(F.RDB$FIELD_NAME) AS OBJECT_NAME, F.RDB$FIELD_TYPE AS TYPE_CODE, '+
-      'F.RDB$FIELD_SUB_TYPE AS SUB_TYPE, F.RDB$FIELD_PRECISION AS FIELD_PRECISION, '+
+      'F.RDB$FIELD_SUB_TYPE AS "SUB_TYPE", F.RDB$FIELD_PRECISION AS FIELD_PRECISION, '+
       'F.RDB$FIELD_SCALE AS FIELD_SCALE, F.RDB$CHARACTER_LENGTH AS CHARACTER_COUNT, '+
       'TRIM(CS.RDB$CHARACTER_SET_NAME) AS CHARSET_NAME, TRIM(CO.RDB$COLLATION_NAME) AS COLLATION_NAME, '+
       'F.RDB$DEFAULT_SOURCE AS DEFAULT_SOURCE, F.RDB$VALIDATION_SOURCE AS CHECK_SOURCE, '+
@@ -123,7 +123,7 @@ begin
     while not Q.EOF do begin
       Name := Val(Q, 'OBJECT_NAME');
       Result.Add('CREATE TABLE ' + QI(Name) + ' (');
-      OpenQuery(Q2, ColumnSQL(Name));
+      OpenQuery(Q2, ColumnSQL(Name,TIBConnection(ADatabase)));
       N := 0;
       while not Q2.EOF do begin
         if N > 0 then Result[Result.Count-1] := Result[Result.Count-1] + ',';
@@ -299,12 +299,15 @@ begin
     AddSourceSection(Result,Q,'トリガー',
       'SELECT TRIM(RDB$TRIGGER_NAME) AS OBJECT_NAME, RDB$TRIGGER_SOURCE AS SOURCE_SQL '+
       'FROM RDB$TRIGGERS WHERE COALESCE(RDB$SYSTEM_FLAG,0)=0 ORDER BY RDB$TRIGGER_NAME');
+    if FirebirdCapabilities(TIBConnection(ADatabase)).HasRelation('RDB$PACKAGES') then begin
     AddSourceSection(Result,Q,'パッケージ（ソース）',
       'SELECT TRIM(RDB$PACKAGE_NAME) AS OBJECT_NAME, RDB$PACKAGE_HEADER_SOURCE AS SOURCE_SQL '+
       'FROM RDB$PACKAGES WHERE COALESCE(RDB$SYSTEM_FLAG,0)=0 ORDER BY RDB$PACKAGE_NAME');
     AddSourceSection(Result,Q,'パッケージ本体（ソース）',
       'SELECT TRIM(RDB$PACKAGE_NAME) AS OBJECT_NAME, RDB$PACKAGE_BODY_SOURCE AS SOURCE_SQL '+
       'FROM RDB$PACKAGES WHERE COALESCE(RDB$SYSTEM_FLAG,0)=0 ORDER BY RDB$PACKAGE_NAME');
+    end;
+    if FirebirdCapabilities(TIBConnection(ADatabase)).HasField('RDB$FUNCTIONS','RDB$FUNCTION_SOURCE') then
     AddSourceSection(Result,Q,'関数（外部関数はコメント表示）',
       'SELECT TRIM(RDB$FUNCTION_NAME) AS OBJECT_NAME, RDB$FUNCTION_SOURCE AS SOURCE_SQL '+
       'FROM RDB$FUNCTIONS WHERE COALESCE(RDB$SYSTEM_FLAG,0)=0 ORDER BY RDB$FUNCTION_NAME');
@@ -328,7 +331,7 @@ begin
       Q.Next;
     end;
     Result.Add('');
-    Result.Add('-- 注意: この表示は作成補助用です。Firebird 5の全メタデータ（照合順序、');
+    Result.Add('-- 注意: この表示は作成補助用です。接続先の全メタデータ（照合順序、');
     Result.Add('-- UDF引数、ルーチン引数定義、パッケージ内ルーチンの宣言、トリガー属性など）を完全再現する');
     Result.Add('-- バックアップ形式ではありません。実行前に内容を確認してください。');
   finally

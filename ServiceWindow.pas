@@ -2,9 +2,28 @@ unit ServiceWindow;
 {$mode objfpc}{$H+}{$codepage utf8}
 interface
 uses Classes,SysUtils,Forms,Controls,StdCtrls,ExtCtrls,FirebirdServices;
+type
+  TProgressForm = class(TForm)
+  published
+    CloseButton: TButton;
+    Memo: TMemo;
+    procedure CheckClose(Sender:TObject;var CanClose:Boolean);
+  private
+    FUIReady:Boolean;
+
+  public
+    Done:Boolean;
+
+    Worker:TThread;
+    procedure Finished(Sender:TObject);
+
+  end;
+
 procedure ShowService(AOwner:TComponent;const Title,ServiceName,UserName,Password,Role,DatabasePath:string;
   BackupFiles:TStrings;const Options:TServiceOptions;Operation:TServiceOperation);
 implementation
+
+{$R *.lfm}
 uses AppTheme;
 type
   TServiceWorker=class(TThread)
@@ -21,14 +40,7 @@ type
     Operation:TServiceOperation;
     Lines:TMemo;
   end;
-  TProgressForm=class(TForm)
-  public
-    Done:Boolean;
-    CloseButton:TButton;
-    Worker:TServiceWorker;
-    procedure Finished(Sender:TObject);
-    procedure CheckClose(Sender:TObject;var CanClose:Boolean);
-  end;
+
 procedure TServiceWorker.Deliver;
 begin Lines.Lines.Add(FLine);end;
 procedure TServiceWorker.Collect(const Line:string);
@@ -42,21 +54,19 @@ end;
 procedure TProgressForm.Finished(Sender:TObject);
 begin
   Done:=True;CloseButton.Enabled:=True;
-  if Worker.ErrorMessage='' then Worker.Lines.Lines.Add('完了しました。')
-  else Worker.Lines.Lines.Add(UTF8Encode('失敗: ')+Worker.ErrorMessage);
+  if TServiceWorker(Worker).ErrorMessage='' then Memo.Lines.Add('完了しました。')
+  else Memo.Lines.Add(UTF8Encode('失敗: ')+TServiceWorker(Worker).ErrorMessage);
 end;
 procedure TProgressForm.CheckClose(Sender:TObject;var CanClose:Boolean);
-begin CanClose:=Done;end;
+begin
+  if not FUIReady then Exit; CanClose:=Done;end;
 procedure ShowService(AOwner:TComponent;const Title,ServiceName,UserName,Password,Role,DatabasePath:string;
   BackupFiles:TStrings;const Options:TServiceOptions;Operation:TServiceOperation);
 var D:TProgressForm;Memo:TMemo;Worker:TServiceWorker;
 begin
-  D:=TProgressForm.CreateNew(AOwner);Worker:=TServiceWorker.Create(True);Worker.BackupFiles:=TStringList.Create;
+  D:=TProgressForm.Create(AOwner);Worker:=TServiceWorker.Create(True);Worker.BackupFiles:=TStringList.Create;
   try
-    D.Caption:=Title;D.SetBounds(150,100,850,550);D.Position:=poOwnerFormCenter;D.OnCloseQuery:=@D.CheckClose;
-    D.CloseButton:=TButton.Create(D);D.CloseButton.Parent:=D;D.CloseButton.Align:=alBottom;
-    D.CloseButton.Height:=32;D.CloseButton.Caption:='閉じる';D.CloseButton.ModalResult:=mrOK;D.CloseButton.Enabled:=False;
-    Memo:=TMemo.Create(D);Memo.Parent:=D;Memo.Align:=alClient;Memo.ReadOnly:=True;Memo.ScrollBars:=ssBoth;Memo.WordWrap:=False;
+    D.Caption:=Title;D.FUIReady:=True;Memo:=D.Memo;
     Memo.Lines.Add('サーバーで実行中です。完了までお待ちください。');
     Worker.ServiceName:=ServiceName;Worker.UserName:=UserName;Worker.Password:=Password;Worker.Role:=Role;
     Worker.DatabasePath:=DatabasePath;Worker.BackupFiles.Assign(BackupFiles);Worker.Options:=Options;Worker.Operation:=Operation;

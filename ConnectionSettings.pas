@@ -59,8 +59,8 @@ begin
   if (Pos('[', Host) > 0) or (Pos(']', Host) > 0) then
     raise Exception.Create('IPアドレスの角括弧が正しくありません。');
   if Pos(':', Host) > 0 then Host := '[' + Host + ']';
-  // URL syntax preserves both absolute Linux paths and Windows drive letters.
-  Result := 'inet://' + Host + ':' + IntToStr(S.Port) + '/' + Database;
+  // The classic TCP form is understood by every supported client, including 2.1.
+  Result := Host + '/' + IntToStr(S.Port) + ':' + Database;
 end;
 
 function ServerLabel(const S: TConnectionSettings): string;

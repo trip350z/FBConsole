@@ -3,7 +3,7 @@ program Integration;
 {$mode objfpc}{$H+}
 {$codepage utf8}
 
-uses SysUtils, DB, SQLDB, SQLDBLib, IBConnection, FBSession;
+uses FBConnectionCompat,SysUtils, DB, SQLDB, SQLDBLib, IBConnection, FBSession;
 
 var C: TIBConnection; T: TSQLTransaction; L: TSQLDBLibraryLoader;
     Q: TSQLQuery; DatabasePath: string;
@@ -31,7 +31,7 @@ begin
   if FileExists(DatabasePath) then
     raise Exception.Create('Refusing to reuse an existing database: ' + DatabasePath);
   L := TSQLDBLibraryLoader.Create(nil);
-  C := TIBConnection.Create(nil);
+  C := TFBCompatibleConnection.Create(nil);
   T := TSQLTransaction.Create(nil);
   Q := TSQLQuery.Create(nil);
   try

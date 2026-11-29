@@ -12,7 +12,7 @@ procedure DropRemoteDatabase(const Settings:TConnectionSettings;const UserName,P
 
 implementation
 
-uses SysUtils, IBConnection, ibase60dyn;
+uses SysUtils, FBConnectionCompat, IBConnection, ibase60dyn;
 
 function QuoteSQLString(const S:string):string;
 begin
@@ -87,7 +87,7 @@ begin
   Path:=Trim(Settings.Database);
   if Path='' then raise Exception.Create('削除対象のDBパスがありません。');
   if not FileExists(Settings.ClientLibrary) then raise Exception.Create('Firebirdクライアントライブラリが見つかりません。');
-  DB:=TIBConnection.Create(nil);
+  DB:=TFBCompatibleConnection.Create(nil);
   try
     if Settings.Mode=cmLocalTCP then DB.HostName:='localhost' else DB.HostName:=Settings.Host;
     DB.Port:=Settings.Port;DB.DatabaseName:=Path;DB.UserName:=UserName;DB.Password:=Password;

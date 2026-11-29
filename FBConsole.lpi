@@ -1,51 +1,263 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <CONFIG>
   <ProjectOptions>
-    <Version Value="12"/>
-    <General><MainUnit Value="0"/><Title Value="FBConsole"/><UseAppBundle Value="False"/></General>
-    <RequiredPackages Count="3"><Item1><PackageName Value="LCL"/></Item1><Item2><PackageName Value="SynEdit"/></Item2><Item3><PackageName Value="Printer4Lazarus"/></Item3></RequiredPackages>
-    <Units Count="30">
-      <Unit0><Filename Value="FBConsole.lpr"/><IsPartOfProject Value="True"/></Unit0>
-      <Unit1><Filename Value="MainForm.pas"/><IsPartOfProject Value="True"/></Unit1>
-      <Unit2><Filename Value="FBSession.pas"/><IsPartOfProject Value="True"/></Unit2>
-      <Unit3><Filename Value="ConnectionSettings.pas"/><IsPartOfProject Value="True"/></Unit3>
-      <Unit4><Filename Value="ConnectionDialog.pas"/><IsPartOfProject Value="True"/></Unit4>
-      <Unit5><Filename Value="LoginDialog.pas"/><IsPartOfProject Value="True"/></Unit5>
-      <Unit6><Filename Value="TableWindow.pas"/><IsPartOfProject Value="True"/></Unit6>
-      <Unit7><Filename Value="TableMetadata.pas"/><IsPartOfProject Value="True"/></Unit7>
-      <Unit8><Filename Value="InspectorWindow.pas"/><IsPartOfProject Value="True"/></Unit8>
-      <Unit9><Filename Value="FirebirdServices.pas"/><IsPartOfProject Value="True"/></Unit9>
-      <Unit10><Filename Value="ServiceWindow.pas"/><IsPartOfProject Value="True"/></Unit10>
-      <Unit11><Filename Value="ConsoleImages.pas"/><IsPartOfProject Value="True"/></Unit11>
-      <Unit12><Filename Value="StatementTemplates.pas"/><IsPartOfProject Value="True"/></Unit12>
-      <Unit13><Filename Value="DatabaseMetadata.pas"/><IsPartOfProject Value="True"/></Unit13>
-      <Unit14><Filename Value="MetadataWindow.pas"/><IsPartOfProject Value="True"/></Unit14>
-      <Unit15><Filename Value="BackupRestoreDialog.pas"/><IsPartOfProject Value="True"/></Unit15>
-      <Unit16><Filename Value="DatabaseCreateDialog.pas"/><IsPartOfProject Value="True"/></Unit16>
-      <Unit17><Filename Value="DatabaseAdmin.pas"/><IsPartOfProject Value="True"/></Unit17>
-      <Unit18><Filename Value="ServerPropertiesDialog.pas"/><IsPartOfProject Value="True"/></Unit18>
-      <Unit19><Filename Value="ServerSession.pas"/><IsPartOfProject Value="True"/></Unit19>
-      <Unit20><Filename Value="ServerRegisterDialog.pas"/><IsPartOfProject Value="True"/></Unit20>
-      <Unit21><Filename Value="UserInfoDialog.pas"/><IsPartOfProject Value="True"/></Unit21>
-      <Unit22><Filename Value="DatabasePropertiesDialog.pas"/><IsPartOfProject Value="True"/></Unit22>
-      <Unit23><Filename Value="AppTheme.pas"/><IsPartOfProject Value="True"/></Unit23>
-      <Unit24><Filename Value="AboutDialog.pas"/><IsPartOfProject Value="True"/></Unit24>
-      <Unit25><Filename Value="FirebirdScriptParser.pas"/><IsPartOfProject Value="True"/></Unit25>
-      <Unit26><Filename Value="BlobViewer.pas"/><IsPartOfProject Value="True"/></Unit26>
-      <Unit27><Filename Value="ConsolePreferences.pas"/><IsPartOfProject Value="True"/></Unit27>
-      <Unit28><Filename Value="PreferencesDialog.pas"/><IsPartOfProject Value="True"/></Unit28>
-      <Unit29><Filename Value="TablePermissions.pas"/><IsPartOfProject Value="True"/></Unit29>
+    <Version Value="12" />
+    <General>
+      <MainUnit Value="0" />
+      <Title Value="FBConsole" />
+      <UseAppBundle Value="False" />
+    </General>
+    <RequiredPackages Count="3">
+      <Item1>
+        <PackageName Value="LCL" />
+      </Item1>
+      <Item2>
+        <PackageName Value="SynEdit" />
+      </Item2>
+      <Item3>
+        <PackageName Value="Printer4Lazarus" />
+      </Item3>
+    </RequiredPackages>
+    <Units Count="40">
+      <Unit0>
+        <Filename Value="FBConsole.lpr" />
+        <IsPartOfProject Value="True" />
+      </Unit0>
+      <Unit1>
+        <Filename Value="MainForm.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="ConsoleForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit1>
+      <Unit2>
+        <Filename Value="FBSession.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit2>
+      <Unit3>
+        <Filename Value="ConnectionSettings.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit3>
+      <Unit4>
+        <Filename Value="ConnectionDialog.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="ConnectionDialog" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit4>
+      <Unit5>
+        <Filename Value="LoginDialog.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="LoginForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit5>
+      <Unit6>
+        <Filename Value="TableWindow.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="TableWindow" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit6>
+      <Unit7>
+        <Filename Value="TableMetadata.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit7>
+      <Unit8>
+        <Filename Value="InspectorWindow.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="SnapshotForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit8>
+      <Unit9>
+        <Filename Value="FirebirdServices.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit9>
+      <Unit10>
+        <Filename Value="ServiceWindow.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="ProgressForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit10>
+      <Unit11>
+        <Filename Value="ConsoleImages.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit11>
+      <Unit12>
+        <Filename Value="StatementTemplates.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit12>
+      <Unit13>
+        <Filename Value="DatabaseMetadata.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit13>
+      <Unit14>
+        <Filename Value="MetadataWindow.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="MetadataForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit14>
+      <Unit15>
+        <Filename Value="BackupRestoreDialog.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit15>
+      <Unit16>
+        <Filename Value="DatabaseCreateDialog.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="DatabaseCreateForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit16>
+      <Unit17>
+        <Filename Value="DatabaseAdmin.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit17>
+      <Unit18>
+        <Filename Value="ServerPropertiesDialog.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="ServerPropertiesForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit18>
+      <Unit19>
+        <Filename Value="ServerSession.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit19>
+      <Unit20>
+        <Filename Value="ServerRegisterDialog.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="ServerRegisterDialog" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit20>
+      <Unit21>
+        <Filename Value="UserInfoDialog.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="UserInfoForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit21>
+      <Unit22>
+        <Filename Value="DatabasePropertiesDialog.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="DatabasePropertiesForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit22>
+      <Unit23>
+        <Filename Value="AppTheme.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit23>
+      <Unit24>
+        <Filename Value="AboutDialog.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="AboutForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit24>
+      <Unit25>
+        <Filename Value="FirebirdScriptParser.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit25>
+      <Unit26>
+        <Filename Value="BlobViewer.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="BlobViewerForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit26>
+      <Unit27>
+        <Filename Value="ConsolePreferences.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit27>
+      <Unit28>
+        <Filename Value="PreferencesDialog.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit28>
+      <Unit29>
+        <Filename Value="TablePermissions.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit29>
+      <Unit30>
+        <Filename Value="FBCompatibility.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit30>
+      <Unit31>
+        <Filename Value="FBConnectionCompat.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit31>
+      <Unit32>
+        <Filename Value="GuideCapture.pas" />
+        <IsPartOfProject Value="True" />
+      </Unit32>
+      <Unit33>
+        <Filename Value="ConsoleHostForm.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="ConsoleHost" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit33>
+      <Unit34>
+        <Filename Value="SQLWindow.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="SQLForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit34>
+      <Unit35>
+        <Filename Value="RecordWindow.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="RecordEditorForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit35>
+      <Unit36>
+        <Filename Value="BackupDialog.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="BackupForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit36>
+      <Unit37>
+        <Filename Value="RestoreDialog.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="RestoreForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit37>
+      <Unit38>
+        <Filename Value="ConsoleOptionsForm.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="ConsoleOptionsForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit38>
+      <Unit39>
+        <Filename Value="HighlightOptionsForm.pas" />
+        <IsPartOfProject Value="True" />
+        <ComponentName Value="HighlightOptionsForm" />
+        <HasResources Value="True" />
+        <ResourceBaseClass Value="Form" />
+      </Unit39>
     </Units>
   </ProjectOptions>
-  <CompilerOptions><Version Value="11"/>
-    <SearchPaths><UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)/$(LCLWidgetType)"/></SearchPaths>
-    <Target><Filename Value="bin/FBConsole-0.3.79"/></Target>
-    <Linking><Options><Win32><GraphicApplication Value="True"/></Win32></Options></Linking>
+  <CompilerOptions>
+    <Version Value="11" />
+    <SearchPaths>
+      <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)/$(LCLWidgetType)" />
+    </SearchPaths>
+    <Target>
+      <Filename Value="bin/FBConsole-0.3.80" />
+    </Target>
+    <Linking>
+      <Options>
+        <Win32>
+          <GraphicApplication Value="True" />
+        </Win32>
+      </Options>
+    </Linking>
   </CompilerOptions>
 </CONFIG>
-
-
-
-
-
-

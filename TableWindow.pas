@@ -6,52 +6,94 @@ uses Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, Grids, Gr
   SynEdit, SynHighlighterSQL, StatementTemplates, ConsoleImages, BlobViewer;
 type
   TTableWindow = class(TForm)
+  published
+    Button1: TButton;
+    FStatus: TStatusBar;
+    FPages: TPageControl;
+    TabSheet1: TTabSheet;
+    FProperties: TPageControl;
+    TabSheet2: TTabSheet;
+    FColumns: TListView;
+    TabSheet3: TTabSheet;
+    StringGrid1: TStringGrid;
+    TabSheet4: TTabSheet;
+    StringGrid2: TStringGrid;
+    TabSheet5: TTabSheet;
+    StringGrid3: TStringGrid;
+    TabSheet6: TTabSheet;
+    StringGrid4: TStringGrid;
+    TabSheet7: TTabSheet;
+    StringGrid5: TStringGrid;
+    TabSheet8: TTabSheet;
+    Panel1: TPanel;
+    FNavigator: TDBNavigator;
+    Bevel1: TBevel;
+    BitBtn1: TBitBtn;
+    Bevel2: TBevel;
+    BitBtn2: TBitBtn;
+    Bevel3: TBevel;
+    FApply: TBitBtn;
+    Bevel4: TBevel;
+    FDiscard: TBitBtn;
+    Bevel5: TBevel;
+    BitBtn3: TBitBtn;
+    Panel2: TPanel;
+    BitBtn4: TBitBtn;
+    FFilter: TEdit;
+    FGrid: TDBGrid;
+    TabSheet9: TTabSheet;
+    Panel3: TPanel;
+    BitBtn5: TBitBtn;
+    FMetadata: TMemo;
+    PermissionsTab: TTabSheet;
+    TabSheet10: TTabSheet;
+    StringGrid6: TStringGrid;
+    TabSheet11: TTabSheet;
+    StringGrid7: TStringGrid;
+    TabSheet12: TTabSheet;
+    FStatementTabs: TTabControl;
+    FStatements: TSynEdit;
+    procedure ApplyClick(Sender: TObject);
+    procedure CheckClose(Sender: TObject; var CanClose: Boolean);
+    procedure CloseClick(Sender:TObject);
+    procedure ColumnHint(Sender: TObject; Shift: TShiftState; X,Y: Integer);
+    procedure CopyRecord(Sender: TObject);
+    procedure DiscardClick(Sender: TObject);
+    procedure DrawColumnRow(Sender: TCustomListView; Item: TListItem;
+      State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure DrawMetadataCell(Sender: TObject; ACol, ARow: Integer;
+      ARect: TRect; AState: TGridDrawState);
+    procedure ExportClick(Sender: TObject);
+    procedure GridDblClick(Sender:TObject);
+    procedure LayoutMetadata(Sender: TObject);
+    procedure PagesChanged(Sender: TObject);
+    procedure RecordForm(Sender: TObject);
+    procedure RefreshClick(Sender: TObject);
+    procedure SaveMetadata(Sender: TObject);
+    procedure StatementChanged(Sender:TObject);
   private
+    FUIReady:Boolean;
     FConnection: TIBConnection;
     FMetaTransaction, FDataTransaction: TSQLTransaction;
     FData: TSQLQuery;
     FSource: TDataSource;
-    FPages, FProperties: TPageControl;
-    FGrid: TDBGrid;
-    FColumns: TListView;
-    FNavigator: TDBNavigator;
-    FFilter: TEdit;
-    FStatus: TStatusBar;
+
     FTable: string;
     FIsView, FCanEdit, FLoading: Boolean;
-    FMetadata: TMemo;
-    FStatements:TSynEdit;
-    FStatementTabs:TTabControl;
+
     FStatementTexts:TStatementTexts;
-    FApply, FDiscard: TBitBtn;
+
     FImages:TImageList;
     FRowImages:TImageList;
     FLayoutBusy:Boolean;
-    function Tab(Pages: TPageControl; const Title: string): TTabSheet;
-    function Grid(ParentControl: TWinControl): TStringGrid;
-    procedure AddButton(ParentControl: TWinControl; const Title: string; X, W: Integer; Handler: TNotifyEvent);
+
     procedure LoadGrid(G: TStringGrid; const SQL: string);
     procedure LoadMetadata;
-    procedure LayoutMetadata(Sender: TObject);
-    procedure ColumnHint(Sender: TObject; Shift: TShiftState; X,Y: Integer);
-    procedure DrawMetadataCell(Sender: TObject; ACol, ARow: Integer;
-      ARect: TRect; AState: TGridDrawState);
-    procedure DrawColumnRow(Sender: TCustomListView; Item: TListItem;
-      State: TCustomDrawState; var DefaultDraw: Boolean);
-    procedure StatementChanged(Sender:TObject);
+
     procedure OpenData;
-    procedure RefreshClick(Sender: TObject);
-    procedure ApplyClick(Sender: TObject);
-    procedure DiscardClick(Sender: TObject);
+
     procedure StateChanged(Sender: TObject);
-    procedure CheckClose(Sender: TObject; var CanClose: Boolean);
-    procedure CloseClick(Sender:TObject);
-    procedure ExportClick(Sender: TObject);
-    procedure SaveMetadata(Sender: TObject);
-    procedure RecordForm(Sender: TObject);
-    procedure GridDblClick(Sender:TObject);
-    procedure CopyRecord(Sender: TObject);
-    procedure PagesChanged(Sender: TObject);
+
     function Pending: Boolean;
   public
     constructor CreateTable(AOwner: TComponent; Connection: TIBConnection;
@@ -65,168 +107,51 @@ type
   end;
 implementation
 
-uses Math, Types, AppTheme, TablePermissions;
+{$R *.lfm}
 
-function TTableWindow.Tab(Pages: TPageControl; const Title: string): TTabSheet;
+uses Math, Types, AppTheme, TablePermissions, RecordWindow;
+
+
+
+constructor TTableWindow.CreateTable(AOwner:TComponent;Connection:TIBConnection;const TableName:string;IsView:Boolean);
+var K:Integer;RowBitmap:TBitmap;
 begin
-  Result:=TTabSheet.Create(Self);
-  Result.PageControl:=Pages;
-  Result.Caption:=Title;
-  if Assigned(Pages.Images) then Result.ImageIndex:=IconForCaption(Title);
-end;
-function TTableWindow.Grid(ParentControl: TWinControl): TStringGrid;
-begin
-  Result:=TStringGrid.Create(Self);
-  Result.Parent:=ParentControl;
-  Result.Align:=alClient;
-  Result.BorderSpacing.Around:=6;
-  Result.FixedCols:=0;
-  Result.RowCount:=2;
-  Result.ColCount:=1;
-  Result.DefaultColWidth:=160;
-  Result.BorderStyle:=bsNone;
-  Result.DefaultRowHeight:=28;
-  Result.DefaultDrawing:=False;
-  Result.Options:=[goColSizing,goRowSelect,goThumbTracking,goCellHints];
-  Result.ShowHint:=True;
-  Result.CellHintPriority:=chpTruncOnly;
-  Result.OnDrawCell:=@DrawMetadataCell;
-  Result.OnResize:=@LayoutMetadata;
-end;
-procedure TTableWindow.AddButton(ParentControl: TWinControl; const Title: string; X,W: Integer; Handler: TNotifyEvent);
-var B:TBitBtn;
-begin
-  B:=TBitBtn.Create(Self); B.Parent:=ParentControl;
-  B.SetBounds(X,4,W,28); B.Caption:=Title; B.OnClick:=Handler;
-  FImages.GetBitmap(IconForCaption(Title),B.Glyph);
-end;
-constructor TTableWindow.CreateTable(AOwner: TComponent; Connection: TIBConnection;
-  const TableName: string; IsView: Boolean);
-var T,PropertyTab:TTabSheet; Bar:TPanel; Split:TSplitter; K:Integer; RowBitmap:TBitmap;
-const Names:array[1..5] of string=('インデックス','ユニーク制約','チェック制約','参照制約','トリガー');
-  procedure AddDivider(AParent:TWinControl;X:Integer);
-  var V:TBevel;
-  begin
-    V:=TBevel.Create(Self);V.Parent:=AParent;V.Shape:=bsLeftLine;
-    V.SetBounds(X,5,2,26);
-  end;
-begin
-  inherited CreateNew(AOwner);
-  FConnection:=Connection; FTable:=TableName; FIsView:=IsView;
+  inherited Create(AOwner);
+  FLoading:=True;FConnection:=Connection;FTable:=TableName;FIsView:=IsView;
+  Caption:='テーブル - '+TableName;if IsView then Caption:='ビュー - '+TableName;
   FImages:=CreateConsoleImages(Self);
-  Caption:=UTF8Encode('テーブル - ')+TableName;
-  if IsView then Caption:=UTF8Encode('ビュー - ')+TableName;
-  SetBounds(100,100,1000,680); Position:=poOwnerFormCenter;
-  Constraints.MinWidth:=850; Constraints.MinHeight:=500;
-  OnCloseQuery:=@CheckClose;
-  with TButton.Create(Self) do begin
-    Parent:=Self;
-    Align:=alBottom;
-    Caption:='閉じる';
-    OnClick:=@CloseClick;
-  end;
-  FMetaTransaction:=TSQLTransaction.Create(Self); FMetaTransaction.Database:=Connection;
-  FDataTransaction:=TSQLTransaction.Create(Self); FDataTransaction.Database:=Connection;
-  FData:=TSQLQuery.Create(Self); FData.Database:=Connection; FData.Transaction:=FDataTransaction;
-  FData.UsePrimaryKeyAsKey:=True; FData.UpdateMode:=upWhereAll;
-  FData.Options:=FData.Options+[sqoRefreshUsingSelect];
-  FSource:=TDataSource.Create(Self); FSource.DataSet:=FData;
-  FSource.OnStateChange:=@StateChanged;
-  FStatus:=TStatusBar.Create(Self); FStatus.Parent:=Self; FStatus.SimplePanel:=True;
-  FStatus.SimpleText:=Connection.DatabaseName;
-  FPages:=TPageControl.Create(Self); FPages.Parent:=Self; FPages.Align:=alClient;
-  FPages.BorderSpacing.Around:=6;
-  PropertyTab:=Tab(FPages,'プロパティ');
-  FProperties:=TPageControl.Create(Self); FProperties.Parent:=PropertyTab; FProperties.Align:=alClient;
-  FProperties.Style:=tsTabs;
-  FProperties.MultiLine:=True;
-  FProperties.TabHeight:=Scale96ToFont(34);
-  FProperties.TabWidth:=Scale96ToFont(128);
-  FProperties.BorderSpacing.Around:=8;
+  FMetaTransaction:=TSQLTransaction.Create(Self);FMetaTransaction.Database:=Connection;
+  FDataTransaction:=TSQLTransaction.Create(Self);FDataTransaction.Database:=Connection;
+  FData:=TSQLQuery.Create(Self);FData.Database:=Connection;FData.Transaction:=FDataTransaction;
+  FData.UsePrimaryKeyAsKey:=True;FData.UpdateMode:=upWhereAll;FData.Options:=FData.Options+[sqoRefreshUsingSelect];
+  FSource:=TDataSource.Create(Self);FSource.DataSet:=FData;FSource.OnStateChange:=@StateChanged;
+  FNavigator.DataSource:=FSource;FGrid.DataSource:=FSource;FNavigator.ConfirmDelete:=True;
+  FStatus.SimplePanel:=True;FStatus.SimpleText:=Connection.DatabaseName;
   FProperties.Images:=CreateConsoleImages(Self,16);
-  FColumns:=TListView.Create(Self);
-  FColumns.Parent:=Tab(FProperties,'カラム');
-  FColumns.BorderSpacing.Around:=6;
-  FColumns.Align:=alClient;
-  FColumns.ViewStyle:=vsReport;
-  FColumns.ReadOnly:=True;
-  FColumns.RowSelect:=True;
-  FColumns.ColumnClick:=False;
-  FColumns.HideSelection:=False;
-  FColumns.DoubleBuffered:=True;
-  FColumns.OnCustomDrawItem:=@DrawColumnRow;
-  FColumns.ShowHint:=True;FColumns.OnMouseMove:=@ColumnHint;
-  FRowImages:=TImageList.Create(Self);
-  FRowImages.Width:=1;FRowImages.Height:=Scale96ToFont(28);
+  for K:=0 to FProperties.PageCount-1 do FProperties.Pages[K].ImageIndex:=IconForCaption(FProperties.Pages[K].Caption);
+  FRowImages:=TImageList.Create(Self);FRowImages.Width:=1;FRowImages.Height:=Scale96ToFont(28);
   RowBitmap:=TBitmap.Create;
-  try
-    RowBitmap.SetSize(1,FRowImages.Height);
-    RowBitmap.Canvas.Brush.Color:=clWhite;
-    RowBitmap.Canvas.FillRect(0,0,1,FRowImages.Height);
-    FRowImages.AddMasked(RowBitmap,clWhite);
+  try RowBitmap.SetSize(1,FRowImages.Height);RowBitmap.Canvas.Brush.Color:=clWhite;
+    RowBitmap.Canvas.FillRect(0,0,1,FRowImages.Height);FRowImages.AddMasked(RowBitmap,clWhite);
   finally RowBitmap.Free;end;
   FColumns.SmallImages:=FRowImages;
-  for K:=1 to 5 do LoadGrid(Grid(Tab(FProperties,Names[K])),MetadataSQL(FTable,K));
-  T:=Tab(FPages,'データ');
-  Bar:=TPanel.Create(Self); Bar.Parent:=T; Bar.Align:=alTop; Bar.Height:=38;
-  FNavigator:=TDBNavigator.Create(Self); FNavigator.Parent:=Bar; FNavigator.DataSource:=FSource;
-  FNavigator.SetBounds(6,5,240,26); FNavigator.ConfirmDelete:=True;
-  AddDivider(Bar,250);
-  AddButton(Bar,'フォーム表示',254,100,@RecordForm);
-  AddDivider(Bar,356);
-  AddButton(Bar,'レコードコピー',360,110,@CopyRecord);
-  AddDivider(Bar,474);
-  FApply:=TBitBtn.Create(Self); FApply.Parent:=Bar; FApply.SetBounds(478,4,85,28);
-  FImages.GetBitmap(icCommit,FApply.Glyph);
-  FApply.Caption:='適用／確定'; FApply.OnClick:=@ApplyClick;
-  AddDivider(Bar,566);
-  FDiscard:=TBitBtn.Create(Self); FDiscard.Parent:=Bar; FDiscard.SetBounds(570,4,85,28);
-  FImages.GetBitmap(icRollback,FDiscard.Glyph);
-  FDiscard.Caption:='取り消し'; FDiscard.OnClick:=@DiscardClick;
-  AddDivider(Bar,658);
-  AddButton(Bar,'CSV出力',662,85,@ExportClick);
-  Bar:=TPanel.Create(Self); Bar.Parent:=T; Bar.Align:=alTop; Bar.Height:=38; Bar.Top:=45;
-  AddButton(Bar,'再表示',6,75,@RefreshClick);
-  FFilter:=TEdit.Create(Self); FFilter.Parent:=Bar;
-  FFilter.SetBounds(90,6,700,26); FFilter.Anchors:=[akLeft,akRight,akTop];
-  FFilter.TextHint:='絞り込み条件（WHEREの後だけ。空欄は先頭1000行）';
-  FGrid:=TDBGrid.Create(Self); FGrid.Parent:=T; FGrid.Align:=alClient; FGrid.DataSource:=FSource;
-  FGrid.Options:=FGrid.Options+[dgEditing,dgTitles,dgIndicator,dgColumnResize];
-  FGrid.OnDblClick:=@GridDblClick;
-  T:=Tab(FPages,'メタデータ');
-  Bar:=TPanel.Create(Self); Bar.Parent:=T; Bar.Align:=alTop; Bar.Height:=36;
-  AddButton(Bar,'SQLを保存…',6,120,@SaveMetadata);
-  FMetadata:=TMemo.Create(Self); FMetadata.Parent:=T; FMetadata.Align:=alClient;
-  FMetadata.ReadOnly:=True; FMetadata.WordWrap:=False; FMetadata.ScrollBars:=ssBoth; FMetadata.Font.Name:='Consolas';
-  T:=Tab(FPages,'パーミッション');
-  CreatePermissionView(Self,T,FConnection,FMetaTransaction,FTable);
-  LoadGrid(Grid(Tab(FPages,'依存関係')),MetadataSQL(FTable,6));
-  LoadGrid(Grid(Tab(FPages,'詳細')),MetadataSQL(FTable,8));
-  T:=Tab(FPages,'SQL Statements');
-  FStatementTabs:=TTabControl.Create(Self);FStatementTabs.Parent:=T;FStatementTabs.Align:=alClient;
-  FStatementTabs.Tabs.Add('Select');FStatementTabs.Tabs.Add('Insert');
-  FStatementTabs.Tabs.Add('Update');FStatementTabs.Tabs.Add('Delete');
-  FStatementTabs.TabIndex:=0;FStatementTabs.OnChange:=@StatementChanged;
-  FStatements:=TSynEdit.Create(Self); FStatements.Parent:=FStatementTabs; FStatements.Align:=alClient;
-  FStatements.ReadOnly:=True;
-  FStatements.Font.Name:='Consolas';
-  FStatements.Gutter.Visible:=False;
-  FStatements.Highlighter:=TSynSQLSyn.Create(Self);
-  TSynSQLSyn(FStatements.Highlighter).SQLDialect:=sqlFirebird40;
-  TSynSQLSyn(FStatements.Highlighter).IdentifierAttri.Foreground:=clBlue;
-  TSynSQLSyn(FStatements.Highlighter).StringAttri.Foreground:=clBlue;
-  TSynSQLSyn(FStatements.Highlighter).KeyAttri.Foreground:=clBlack;
-  TSynSQLSyn(FStatements.Highlighter).KeyAttri.Style:=[fsBold];
-  // Metadata reads use their own short transaction; data edits use another one.
-  LoadMetadata;
+  for K:=0 to ComponentCount-1 do if Components[K]is TBitBtn then
+    if TBitBtn(Components[K]).Glyph.Empty then FImages.GetBitmap(IconForCaption(TBitBtn(Components[K]).Caption),TBitBtn(Components[K]).Glyph);
+  LoadGrid(StringGrid1,MetadataSQL(FTable,1));LoadGrid(StringGrid2,MetadataSQL(FTable,2));
+  LoadGrid(StringGrid3,MetadataSQL(FTable,3));LoadGrid(StringGrid4,MetadataSQL(FTable,4));
+  LoadGrid(StringGrid5,MetadataSQL(FTable,5));LoadGrid(StringGrid6,MetadataSQL(FTable,6));
+  LoadGrid(StringGrid7,MetadataSQL(FTable,8));
+  CreatePermissionView(Self,PermissionsTab,FConnection,FMetaTransaction,FTable);
+  FStatements.Highlighter:=TSynSQLSyn.Create(Self);TSynSQLSyn(FStatements.Highlighter).SQLDialect:=sqlFirebird40;
+  FUIReady:=True;LoadMetadata;
   if FMetaTransaction.Active then FMetaTransaction.Rollback;
-  FProperties.ActivePageIndex:=0;
-  FPages.ActivePage:=PropertyTab;
-  FPages.OnChange:=@PagesChanged;
-  ApplyModernTheme(Self);
+  FProperties.ActivePageIndex:=0;FPages.ActivePageIndex:=0;FLoading:=False;
+  ApplyModernTheme(Self);LayoutMetadata(nil);StateChanged(nil);
 end;
+
 destructor TTableWindow.Destroy;
 begin
+  FUIReady:=False;
   FLoading:=True;
   if Assigned(FSource) then FSource.OnStateChange:=nil;
   if Assigned(FData) then begin FData.Cancel; FData.Close; end;
@@ -261,13 +186,15 @@ var Q:TSQLQuery; R,C:Integer; Value,FieldName:string;
 begin
   Q:=TSQLQuery.Create(nil);
   try
-    Q.Database:=FConnection; Q.Transaction:=FMetaTransaction; Q.SQL.Text:=SQL; Q.Open;
+
+    Q.Database:=FConnection; Q.Transaction:=FMetaTransaction;Q.ReadOnly:=True;Q.ParamCheck:=False; Q.SQL.Text:=SQL; Q.Open;
     G.ColCount:=Q.FieldCount;
     for C:=0 to Q.FieldCount-1 do G.Cells[C,0]:=MetadataHeading(Q.Fields[C].FieldName);
     R:=1;
     while not Q.EOF do begin
       G.RowCount:=R+1;
       for C:=0 to Q.FieldCount-1 do begin
+
         Value:=Q.Fields[C].AsString;FieldName:=Q.Fields[C].FieldName;
         begin
           if FieldName='UNIQUE_FLAG' then begin if Value='1' then Value:='はい' else Value:='いいえ';end
@@ -292,6 +219,7 @@ procedure TTableWindow.DrawMetadataCell(Sender: TObject; ACol, ARow: Integer;
   ARect: TRect; AState: TGridDrawState);
 var G:TStringGrid; Style:TTextStyle;
 begin
+  if not FUIReady then Exit;
   G:=TStringGrid(Sender);
   G.Canvas.Font.Assign(G.Font);
   G.Canvas.Font.Color:=RGBToColor(40,49,62);
@@ -314,6 +242,7 @@ end;
 procedure TTableWindow.DrawColumnRow(Sender: TCustomListView; Item: TListItem;
   State: TCustomDrawState; var DefaultDraw: Boolean);
 begin
+  if not FUIReady then Exit;
   DefaultDraw:=True;
   if cdsSelected in State then Exit;
   if Odd(Item.Index) then Sender.Canvas.Brush.Color:=RGBToColor(247,249,253)
@@ -325,6 +254,7 @@ procedure TTableWindow.LayoutMetadata(Sender: TObject);
 const Minimums:array[0..5] of Integer=(150,180,110,110,180,90);
 var I,J,K,W,Total,TextHeight:Integer; G:TStringGrid; Value:string;
 begin
+  if not FUIReady then Exit;
   if FLoading or FLayoutBusy or not Assigned(FColumns) or (FColumns.Columns.Count<>6) then Exit;
   FLayoutBusy:=True;
   try
@@ -365,6 +295,7 @@ end;
 procedure TTableWindow.ColumnHint(Sender: TObject; Shift: TShiftState; X,Y: Integer);
 var Item:TListItem; I:Integer; HintText:string;
 begin
+  if not FUIReady then Exit;
   Item:=FColumns.GetItemAt(X,Y);HintText:='';
   if Assigned(Item) then begin
     HintText:=FColumns.Columns[0].Caption+': '+Item.Caption;
@@ -382,7 +313,7 @@ const BaseWidths:array[0..5] of Integer=(150,180,110,110,180,90);
 begin
   Q:=TSQLQuery.Create(nil);Keys:=TStringList.Create;Columns:=nil;
   try
-    Q.Database:=FConnection; Q.Transaction:=FMetaTransaction; Q.SQL.Text:=ColumnSQL(FTable); Q.Open;
+    Q.Database:=FConnection; Q.Transaction:=FMetaTransaction;Q.ReadOnly:=True;Q.ParamCheck:=False; Q.SQL.Text:=ColumnSQL(FTable,FConnection); Q.Open;
     for K:=Low(Headers) to High(Headers) do
       with FColumns.Columns.Add do begin
         Caption:=Headers[K];
@@ -433,6 +364,7 @@ begin
 end;
 procedure TTableWindow.StatementChanged(Sender:TObject);
 begin
+  if not FUIReady then Exit;
   if FStatementTabs.TabIndex<0 then Exit;
   FStatements.Lines.Text:=FStatementTexts[FStatementTabs.TabIndex];
   FStatements.CaretX:=1;FStatements.CaretY:=1;
@@ -448,6 +380,7 @@ begin
 end;
 procedure TTableWindow.CheckClose(Sender:TObject;var CanClose:Boolean);
 begin
+  if not FUIReady then Exit;
   CanClose:=PrepareClose;
   if CanClose then begin
     FData.Cancel; FData.Close;
@@ -456,6 +389,7 @@ begin
 end;
 procedure TTableWindow.CloseClick(Sender:TObject);
 begin
+  if not FUIReady then Exit;
   Close;
 end;
 procedure TTableWindow.OpenData;
@@ -475,7 +409,7 @@ begin
       FData.SQL.Text:='SELECT FIRST 1000 * FROM '+QuoteName(FTable);
       if Trim(FFilter.Text)<>'' then FData.SQL.Add('WHERE '+FFilter.Text);
       FData.Open;
-      Q.SQL.Text:=ColumnSQL(FTable); Q.Open;
+      Q.SQL.Text:=ColumnSQL(FTable,FConnection); Q.Open;
       while not Q.EOF do begin
         F:=FData.FindField(Q.FieldByName('FIELD_NAME').AsString);
         Code:=Q.FieldByName('TYPE_CODE').AsInteger;
@@ -507,11 +441,13 @@ begin
 end;
 procedure TTableWindow.RefreshClick(Sender:TObject);
 begin
+  if not FUIReady then Exit;
   if Pending and not PrepareClose then Exit;
   OpenData;
 end;
 procedure TTableWindow.ApplyClick(Sender:TObject);
 begin
+  if not FUIReady then Exit;
   if not FCanEdit then Exit;
   if FData.State in dsEditModes then FData.Post;
   try
@@ -529,11 +465,13 @@ begin
 end;
 procedure TTableWindow.DiscardClick(Sender:TObject);
 begin
+  if not FUIReady then Exit;
   if Pending and (MessageDlg('取り消し','この画面の未保存の編集を取り消しますか？',mtConfirmation,[mbYes,mbNo],0)<>mrYes) then Exit;
   OpenData;
 end;
 procedure TTableWindow.PagesChanged(Sender:TObject);
 begin
+  if not FUIReady then Exit;
   if (FPages.ActivePageIndex=1) and not FData.Active then OpenData;
   LayoutMetadata(nil);
 end;
@@ -550,27 +488,14 @@ begin
   StatementChanged(nil);
 end;
 procedure TTableWindow.RecordForm(Sender:TObject);
-var D:TForm; Scroll:TScrollBox; L:TLabel; E:TDBEdit; K,Y:Integer; B:TButton;
 begin
-  if not FData.Active or FData.IsEmpty then Exit;
-  D:=TForm.CreateNew(Self);
-  try
-    D.Caption:=UTF8Encode('フォーム表示 - ')+FTable; D.SetBounds(150,150,560,580); D.Position:=poOwnerFormCenter;
-    Scroll:=TScrollBox.Create(D); Scroll.Parent:=D; Scroll.Align:=alClient;
-    Y:=12;
-    for K:=0 to FData.FieldCount-1 do begin
-      L:=TLabel.Create(D); L.Parent:=Scroll; L.SetBounds(12,Y,480,20); L.Caption:=FData.Fields[K].FieldName;
-      E:=TDBEdit.Create(D); E.Parent:=Scroll; E.SetBounds(12,Y+22,480,26); E.DataSource:=FSource;
-      E.DataField:=FData.Fields[K].FieldName; E.ReadOnly:=not FCanEdit or FData.Fields[K].ReadOnly;
-      Inc(Y,64);
-    end;
-    B:=TButton.Create(D); B.Parent:=D; B.Align:=alBottom; B.Height:=32; B.Caption:='閉じる'; B.ModalResult:=mrOK;
-    D.ShowModal;
-  finally D.Free; StateChanged(nil); end;
+  if not FUIReady then Exit;
+  ShowRecordWindow(Self,FSource,FCanEdit,FTable);StateChanged(nil);
 end;
 
 procedure TTableWindow.GridDblClick(Sender:TObject);
 begin
+  if not FUIReady then Exit;
   if not FData.Active then Exit;
   if (FData.Fields.Count>0) and (FGrid.SelectedField<>nil) and
     (FGrid.SelectedField.DataType in [ftBlob,ftMemo,ftWideMemo]) then
@@ -581,6 +506,7 @@ end;
 procedure TTableWindow.CopyRecord(Sender:TObject);
 var Values:TStringList; K:Integer; Nulls:array of Boolean;
 begin
+  if not FUIReady then Exit;
   if not FCanEdit or not FData.Active or FData.IsEmpty then Exit;
   if FData.State in dsEditModes then FData.Post;
   Values:=TStringList.Create;
@@ -597,7 +523,8 @@ end;
 procedure TTableWindow.ExportClick(Sender:TObject);
 var D:TSaveDialog; Lines:TStringList; K:Integer; Line:string; Bookmark:TBookmark;
   function Cell(const S:string):string;
-  begin Result:='"'+StringReplace(S,'"','""',[rfReplaceAll])+'"'; end;
+  begin
+  if not FUIReady then Exit; Result:='"'+StringReplace(S,'"','""',[rfReplaceAll])+'"'; end;
 begin
   if not FData.Active then Exit;
   D:=TSaveDialog.Create(Self); Lines:=TStringList.Create;
@@ -628,6 +555,7 @@ end;
 procedure TTableWindow.SaveMetadata(Sender:TObject);
 var D:TSaveDialog;
 begin
+  if not FUIReady then Exit;
   D:=TSaveDialog.Create(Self);
   try
     D.Filter:='SQL UTF-8|*.sql'; D.DefaultExt:='sql'; D.Options:=D.Options+[ofOverwritePrompt];

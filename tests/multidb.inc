@@ -1,6 +1,6 @@
 procedure TConsoleHost.CheckTwoDatabases;
 var A,B:TConsoleForm; S:TConnectionSettings; N:TTreeNode;
-  {$ifdef LCLQt6}KeyText:WideString;{$endif}
+  {$ifdef LCLQt6}KeyText:WideString;KeyEvent:QKeyEventH;{$endif}
   procedure Check(Value:Boolean; const Msg:string);
   begin if not Value then raise Exception.Create(Msg); end;
   function DBNode(const Name:string):TTreeNode;
@@ -48,11 +48,19 @@ begin
   Application.ProcessMessages;
   Check(A.FSQL.Focused,'SQL editor did not receive keyboard focus');
   {$ifdef LCLQt6}
+  Check(QWidget_isVisible(TQtWidget(A.FSQL.Handle).Widget),'Native editor invisible');
+  Check(QWidget_isEnabled(TQtWidget(A.FSQL.Handle).Widget),'Native editor disabled');
+  Check(not(csLoading in A.FSQL.ComponentState),'Editor still loading');
   KeyText:='s';
-  QCoreApplication_postEvent(QObjectH(QApplication_focusWidget()),
-    QEventH(QKeyEvent_Create(QEventKeyPress,Ord('S'),0,@KeyText)));
+  KeyEvent:=QKeyEvent_Create(QEventKeyPress,Ord('S'),0,@KeyText);
+  try
+    // LCL Qt6 4.4 intentionally ignores non-spontaneous keys for custom
+    // controls. Exercise the same Qt key translation used by a real event.
+    TQtWidget(A.FSQL.Handle).SlotKey(QObjectH(QApplication_focusWidget()),QEventH(KeyEvent));
+  finally QKeyEvent_Destroy(KeyEvent);end;
   Application.ProcessMessages;
-  Check(Trim(A.FSQL.Text)='s','Qt key press did not reach SQL editor');
+  Check(Trim(A.FSQL.Text)='s','Qt key translation did not reach SQL editor');
+  Check(A.FSQL.Keystrokes.Count>0,'SQL editor standard key bindings missing');
   {$endif}
   A.FSQL.Text:='select 3 from rdb$database';
   {$ifdef LCLQt6}

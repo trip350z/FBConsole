@@ -49,7 +49,7 @@ procedure RunService(const ServiceName,UserName,Password,Role,DatabasePath:strin
   BackupFiles:TStrings;const Options:TServiceOptions;Operation:TServiceOperation;
   Output:TServiceOutput);
 var Status:array[0..19] of ISC_STATUS;Handle:isc_svc_handle;
-    SPB,Request,Send,Receive,Line:string;Buffer:array[0..8191] of AnsiChar;
+    SPB,Request,Send,Receive,Line,ServerVersion:string;Buffer:array[0..8191] of AnsiChar;
     L,I:Integer;Flags:LongWord;P:PISC_STATUS;ErrorBuffer:array[0..2047] of AnsiChar;ErrorText:string;
   procedure Check(Code:ISC_STATUS);
   begin
@@ -74,9 +74,18 @@ begin
   FillChar(Status,SizeOf(Status),0);Handle:=0;
   SPB:=Chr(isc_spb_version)+Chr(isc_spb_current_version)+ShortItem(isc_spb_user_name,UserName)+ShortItem(isc_spb_password,Password);
   if Role<>'' then SPB:=SPB+ShortItem(isc_spb_sql_role_name,Role);
-  SPB:=SPB+Chr(118)+Chr(0); // isc_spb_utf8_filename, empty flag clumplet
   try
     Check(isc_service_attach(@Status[0],Length(ServiceName),PChar(ServiceName),@Handle,Length(SPB),PChar(SPB)));
+    Query(isc_info_svc_server_version);
+    if Byte(Buffer[0])<>isc_info_svc_server_version then raise Exception.Create('Unable to read service version');
+    L:=Byte(Buffer[1])+(Byte(Buffer[2])shl 8);
+    if L>SizeOf(Buffer)-4 then raise Exception.Create('Invalid service version response');
+    SetString(ServerVersion,PChar(@Buffer[3]),L);
+    if Pos('Firebird 2.1',ServerVersion)=0 then begin
+      Check(isc_service_detach(@Status[0],@Handle));Handle:=0;
+      SPB:=SPB+Chr(118)+Chr(0); // UTF8 filenames are supported since 2.5.
+      Check(isc_service_attach(@Status[0],Length(ServiceName),PChar(ServiceName),@Handle,Length(SPB),PChar(SPB)));
+    end;
     SPB:='';
     case Operation of
       soBackup:begin
@@ -102,8 +111,9 @@ begin
         if Options.RestoreUseAllSpace then Flags:=Flags or isc_spb_res_use_all_space;
         Request:=Chr(isc_action_svc_restore);
         for I:=0 to BackupFiles.Count-1 do Request:=Request+LongItem(isc_spb_bkp_file,BackupFiles[I]);
-        Request:=Request+LongItem(isc_spb_dbname,DatabasePath)+
-          NumberItem(isc_spb_res_page_size,Options.RestorePageSize)+NumberItem(isc_spb_options,Flags);
+        Request:=Request+LongItem(isc_spb_dbname,DatabasePath);
+        if Options.RestorePageSize>0 then Request:=Request+NumberItem(isc_spb_res_page_size,Options.RestorePageSize);
+        Request:=Request+NumberItem(isc_spb_options,Flags);
         if Options.Verbose then Request:=Request+Chr(isc_spb_verbose);
       end;
       soSweep:Request:=Chr(isc_action_svc_repair)+LongItem(isc_spb_dbname,DatabasePath)+NumberItem(isc_spb_options,isc_spb_rpr_sweep_db);

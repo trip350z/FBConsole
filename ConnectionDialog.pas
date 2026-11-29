@@ -9,17 +9,39 @@ uses Classes, SysUtils, Forms, Controls, StdCtrls, Dialogs, ConnectionSettings;
 
 type
   TConnectionDialog = class(TForm)
-  private
-    FName, FHost, FPort, FDatabase, FUser, FPassword, FRole, FLibrary: TEdit;
-    FSubmit:TButton;
+  published
+    Label1: TLabel;
+    FName: TEdit;
+    Label2: TLabel;
     FMode: TComboBox;
-    FServerAliasValue,FDescriptionValue:string;
-    FSave: TCheckBox;
+    Label3: TLabel;
+    FHost: TEdit;
+    Label4: TLabel;
+    FPort: TEdit;
+    Label5: TLabel;
+    FDatabase: TEdit;
+    Label6: TLabel;
+    Label7: TLabel;
+    FUser: TEdit;
+    Label8: TLabel;
+    FPassword: TEdit;
+    Label9: TLabel;
+    FRole: TEdit;
+    Label10: TLabel;
+    FLibrary: TEdit;
+    Button1: TButton;
+    Label11: TLabel;
     FPreview: TEdit;
-    function AddEdit(const ACaption, AValue: string; X, Y, W: Integer): TEdit;
-    procedure Changed(Sender: TObject);
-    procedure BrowseClient(Sender: TObject);
+    FSave: TCheckBox;
+    FSubmit: TButton;
+    Button2: TButton;
     procedure Accept(Sender: TObject);
+    procedure BrowseClient(Sender: TObject);
+    procedure Changed(Sender: TObject);
+  private
+    FUIReady:Boolean;
+    FServerAliasValue,FDescriptionValue:string;
+
     function Settings: TConnectionSettings;
   public
     constructor Create(AOwner: TComponent); override;
@@ -30,83 +52,15 @@ type
 
 implementation
 
+{$R *.lfm}
+
 uses AppTheme;
 
-function TConnectionDialog.AddEdit(const ACaption, AValue: string; X, Y, W: Integer): TEdit;
-var L: TLabel;
-begin
-  L := TLabel.Create(Self);
-  L.Parent := Self;
-  L.SetBounds(X, Y, W, 20);
-  L.Caption := ACaption;
-  Result := TEdit.Create(Self);
-  Result.Parent := Self;
-  Result.SetBounds(X, Y + 22, W, 28);
-  Result.Text := AValue;
-end;
 
-constructor TConnectionDialog.Create(AOwner: TComponent);
-var L: TLabel; B: TButton;
+constructor TConnectionDialog.Create(AOwner:TComponent);
 begin
-  inherited CreateNew(AOwner);
-  Caption := 'サーバー／データベースの登録と接続';
-  BorderStyle := bsDialog;
-  Position := poOwnerFormCenter;
-  ClientWidth := 600;
-  ClientHeight := 605;
-  FName := AddEdit('登録名', '', 20, 15, 560);
-  L := TLabel.Create(Self);
-  L.Parent := Self;
-  L.SetBounds(20, 80, 560, 20);
-  L.Caption := '接続方法';
-  FMode := TComboBox.Create(Self);
-  FMode.Parent := Self;
-  FMode.SetBounds(20, 102, 560, 28);
-  FMode.Style := csDropDownList;
-  FMode.Items.Add('ローカルサーバー（TCP/IP）');
-  FMode.Items.Add('リモートサーバー（TCP/IP）');
-  FMode.Items.Add('接続文字列を直接指定');
-  FHost := AddEdit('サーバー名／IPアドレス', '', 20, 145, 420);
-  FPort := AddEdit('ポート', '3050', 455, 145, 125);
-  FDatabase := AddEdit('DBの別名またはサーバー上のパス', '', 20, 210, 560);
-  L := TLabel.Create(Self);
-  L.Parent := Self;
-  L.SetBounds(20, 263, 560, 20);
-  L.Caption := '例: timecard または /var/firebird/timecard.fdb（サーバー側のパス）';
-  FUser := AddEdit('ユーザー', 'SYSDBA', 20, 290, 175);
-  FPassword := AddEdit('パスワード（保存しません）', '', 210, 290, 175);
-  FPassword.PasswordChar := '*';
-  FRole := AddEdit('ロール（任意）', '', 400, 290, 180);
-  FLibrary := AddEdit('Firebird 5のクライアントライブラリ', '', 20, 355, 475);
-  B := TButton.Create(Self);
-  B.Parent := Self;
-  B.SetBounds(505, 376, 75, 28);
-  B.Caption := '参照…';
-  B.OnClick := @BrowseClient;
-  FPreview := AddEdit('接続先の確認', '', 20, 420, 560);
-  FPreview.ReadOnly := True;
-  FPreview.TabStop := False;
-  FSave := TCheckBox.Create(Self);
-  FSave.Parent := Self;
-  FSave.SetBounds(20, 490, 560, 28);
-  FSave.Caption := 'この接続設定を登録する（パスワードを除く）';
-  FSave.Checked := True;
-  B := TButton.Create(Self);
-  B.Parent := Self;
-  B.SetBounds(350, 545, 110, 34);
-  FSubmit:=B;B.Caption := '接続';
-  B.Default := True;
-  B.OnClick := @Accept;
-  B := TButton.Create(Self);
-  B.Parent := Self;
-  B.SetBounds(470, 545, 110, 34);
-  B.Caption := 'キャンセル';
-  B.Cancel := True;
-  B.ModalResult := mrCancel;
-  FMode.OnChange := @Changed;
-  FHost.OnChange := @Changed;
-  FPort.OnChange := @Changed;
-  FDatabase.OnChange := @Changed;
+  inherited Create(AOwner);
+  FUIReady:=True;
   ApplyModernTheme(Self);
 end;
 
@@ -130,6 +84,7 @@ end;
 
 procedure TConnectionDialog.Changed(Sender: TObject);
 begin
+  if not FUIReady then Exit;
   FHost.Enabled := FMode.ItemIndex = Ord(cmRemoteTCP);
   FPort.Enabled := FMode.ItemIndex <> Ord(cmConnectionString);
   try
@@ -142,13 +97,14 @@ end;
 procedure TConnectionDialog.Accept(Sender: TObject);
 var S: TConnectionSettings;
 begin
+  if not FUIReady then Exit;
   try
     S := Settings;
     ConnectionString(S);
     if (S.Name = '') or (Pos('[', S.Name) > 0) or (Pos(']', S.Name) > 0) then
       raise Exception.Create('登録名を入力してください。角括弧は使用できません。');
     if not FileExists(S.ClientLibrary) then
-      raise Exception.Create('Firebird 5のクライアントライブラリを指定してください。');
+      raise Exception.Create('Firebirdのクライアントライブラリを指定してください。');
     ModalResult := mrOK;
   except
     on E: Exception do MessageDlg('接続設定', E.Message, mtError, [mbOK], 0);
@@ -158,6 +114,7 @@ end;
 procedure TConnectionDialog.BrowseClient(Sender: TObject);
 var D: TOpenDialog;
 begin
+  if not FUIReady then Exit;
   D := TOpenDialog.Create(Self);
   try
     D.Filter := 'Firebird client|fbclient.dll;libfbclient.so*;libfbclient.dylib|All files|*';

@@ -4,46 +4,47 @@ unit BlobViewer;
 
 interface
 
-uses Classes, DB, Forms;
+uses Controls, StdCtrls, Classes, DB, Forms;
 
 procedure OpenBlobViewer(AOwner: TComponent; AField: TField);
 
-implementation
-
-uses SysUtils, Controls, StdCtrls, Dialogs;
-
 type
   TBlobViewerForm = class(TForm)
-  private
-    FField: TField;
+  published
+    Label1: TLabel;
     FMemo: TMemo;
+    Button1: TButton;
     procedure SaveClick(Sender: TObject);
+  private
+    FUIReady:Boolean;
+    FField: TField;
+
   public
     constructor CreateViewer(AOwner: TComponent; AField: TField);
   end;
 
-constructor TBlobViewerForm.CreateViewer(AOwner: TComponent; AField: TField);
-var L: TLabel; B: TButton;
+implementation
+
+{$R *.lfm}
+
+uses SysUtils, Dialogs, AppTheme;
+
+
+
+constructor TBlobViewerForm.CreateViewer(AOwner:TComponent;AField:TField);
 begin
-  inherited CreateNew(AOwner);
-  FField:=AField;
-  Caption:='BLOBビューア - '+AField.FieldName;
-  SetBounds(100,100,760,520);
-  Position:=poOwnerFormCenter;
-  L:=TLabel.Create(Self);L.Parent:=Self;L.Align:=alTop;
-  L.Caption:=Format('列: %s    サイズ: %d バイト',[AField.FieldName,AField.DataSize]);
-  FMemo:=TMemo.Create(Self);FMemo.Parent:=Self;FMemo.Align:=alClient;
-  FMemo.ReadOnly:=True;FMemo.ScrollBars:=ssBoth;FMemo.WordWrap:=False;
-  FMemo.Font.Name:='Consolas';
+  inherited Create(AOwner);
+  FField:=AField;Caption:='BLOBビューア - '+AField.FieldName;
+  Label1.Caption:=Format('列: %s    サイズ: %d バイト',[AField.FieldName,AField.DataSize]);
   try FMemo.Lines.Text:=AField.AsString
   except on E:Exception do FMemo.Lines.Text:='テキストとして表示できません: '+E.Message;end;
-  B:=TButton.Create(Self);B.Parent:=Self;B.Align:=alBottom;B.Height:=34;
-  B.Caption:='ファイルへ保存…';B.OnClick:=@SaveClick;
+  FUIReady:=True;
 end;
 
 procedure TBlobViewerForm.SaveClick(Sender:TObject);
 var D:TSaveDialog; S:TMemoryStream;
 begin
+  if not FUIReady then Exit;
   D:=TSaveDialog.Create(Self);S:=TMemoryStream.Create;
   try
     D.Title:='BLOBをファイルへ保存';
@@ -60,7 +61,7 @@ begin
   if not Assigned(AField) or AField.IsNull then Exit;
   if not (AField is TBlobField) then Exit;
   D:=TBlobViewerForm.CreateViewer(AOwner,AField);
-  try D.ShowModal;finally D.Free;end;
+  try ApplyModernTheme(D);D.ShowModal;finally D.Free;end;
 end;
 
 end.

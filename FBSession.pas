@@ -8,11 +8,13 @@ uses SysUtils, SQLDB, IBConnection;
 
 // Bind only the returned representation. Values stored on the server retain
 // their native types and precision. Do not use LEGACY or DOUBLE conversions.
+procedure ConfigureFirebird(Connection: TIBConnection; Transaction: TSQLTransaction);
 procedure ConfigureFirebird5(Connection: TIBConnection; Transaction: TSQLTransaction);
 
 implementation
+uses FBCompatibility;
 
-procedure ConfigureFirebird5(Connection: TIBConnection; Transaction: TSQLTransaction);
+procedure ConfigureFirebird(Connection: TIBConnection; Transaction: TSQLTransaction);
 const Binds: array[0..4] of string = (
   'SET BIND OF INT128 TO VARCHAR(100)',
   'SET BIND OF DECFLOAT(16) TO VARCHAR(100)',
@@ -25,12 +27,11 @@ begin
   try
     Q.Database := Connection;
     Q.Transaction := Transaction;
-    Q.SQL.Text := 'SELECT RDB$GET_CONTEXT(''SYSTEM'', ''ENGINE_VERSION'') AS V FROM RDB$DATABASE';
-    Q.Open;
-    S := Q.Fields[0].AsString;
-    Q.Close;
-    if Copy(S, 1, 2) <> '5.' then
-      raise Exception.Create('Firebird 5 required; connected server: ' + S);
+    RefreshFirebirdCapabilities(Connection,Transaction);
+    if FirebirdCapabilities(Connection).Major<4 then begin
+      if Transaction.Active then Transaction.Commit;
+      Exit;
+    end;
     for S in Binds do
     begin
       Q.SQL.Text := S;
@@ -41,5 +42,8 @@ begin
     Q.Free;
   end;
 end;
+
+procedure ConfigureFirebird5(Connection:TIBConnection;Transaction:TSQLTransaction);
+begin ConfigureFirebird(Connection,Transaction);end;
 
 end.

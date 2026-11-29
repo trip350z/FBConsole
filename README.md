@@ -1,26 +1,51 @@
 # FBConsole
 
-Firebird 5のWindows / Linux向けデータベース管理ツールです。Lazarus / Free Pascalで開発しています。
+Firebird 2.1 / 2.5 / 3 / 4 / 5のWindows / Linux向けデータベース管理ツールです。Lazarus / Free Pascalで開発しています。
 
-**0.3.79 UI更新1（開発版）** — 作成 164SYSTEMS / 開発支援 OpenAI Codex
+**0.3.80（開発版）** — 作成 164SYSTEMS / 開発支援 OpenAI Codex
 
-## ダウンロード
+## 0.3.80の変更
 
-今回のWindows版は [0.3.79 UI更新1](https://github.com/trip350z/FBConsole/releases/tag/v0.3.79-ui1) から取得してください。ZIPを展開し、`FBConsole.exe`を実行します。Firebird 5の64ビットクライアントは別途必要です。
+- 接続先の世代とシステム表・列を検出し、Firebird 2.1～5に対応。
+- 旧版のUDF、シーケンス、監視情報、ユーザー管理、サービス処理を分岐。
+- Firebird 4のBLOBメタデータ取得時のFPC 3.2.2バッファ問題に互換接続クラスで対応。
+- 21種類の実フォームをLazarus標準のPascalユニット＋LFMへ移行。部品とイベントを実クラスに持ち、通常のLCL読み込みで生成します。
+- 日本語ガイドを59ページへ更新。各種ダイアログの実画面とツールバーのアイコン説明を掲載。
+- Linux Qt6 / Lazarus 4.4のSQLツールバーを水平表示に調整。
+- 自動コミットでSQLが途中失敗した場合は、未確定の先行更新をロールバック。ロールバック失敗時は後続SQLを停止します。
 
-| 最新の配布ファイル | 内容 |
+[LFMの編集方法](forms/README.md)、[日本語ユーザーズガイド](docs/FBConsole_UsersGuide_ja_0.3.80.pdf)、[検証記録](docs/compatibility-0.3.80.md)を参照してください。
+WindowsではFirebird 2.1.7、2.5.9、3.0.14、4.0.7、5.0.4でSQL・テーブル編集とサービス操作を確認。
+LinuxではUbuntu 26.04 / Qt6でビルド・起動とFirebird 5.0.4のSQL・テーブル回帰を確認しています。
+## 0.3.80のダウンロード
+
+[開発版リリース](https://github.com/trip350z/FBConsole/releases/tag/v0.3.80)から取得できます。
+
+| ファイル | 内容 |
 | --- | --- |
-| FBConsole-0.3.79-ui1-win64.zip | 今回の画面改善を反映したWindows 64ビット版。本体、説明書、確認用画面画像を同梱 |
-| SHA256SUMS.txt | UI更新版のZIPと画像のハッシュ |
+| [Windowsセットアップ](https://github.com/trip350z/FBConsole/releases/download/v0.3.80/FBConsole-0.3.80-win64-SetupBuilder.exe) | SetupBuilder製の日本語ウィザード。本体・日本語ガイド・検証記録・ライセンスを同梱 |
+| [Windows ZIP](https://github.com/trip350z/FBConsole/releases/download/v0.3.80/FBConsole-0.3.80-win64.zip) | インストール不要のWindows 64ビット版 |
+| [Linux Qt6版](https://github.com/trip350z/FBConsole/releases/download/v0.3.80/FBConsole-0.3.80-linux-x86_64-qt6.tar.gz) | Linux x86_64 / Qt6版。ガイド等を同梱 |
+| [ソースプロジェクト](https://github.com/trip350z/FBConsole/releases/download/v0.3.80/FBConsole-0.3.80-source.zip) | 標準Lazarusプロジェクトと21フォーム、回帰テスト |
+| [日本語ガイド](https://github.com/trip350z/FBConsole/releases/download/v0.3.80/FBConsole_UsersGuide_ja_0.3.80.pdf) | 実画面を含む59ページ |
+| [SHA256SUMS.txt](https://github.com/trip350z/FBConsole/releases/download/v0.3.80/SHA256SUMS.txt) | 各配布ファイルのSHA-256 |
 
-既存のWindowsセットアップ、Linux版、日本語PDFガイドは [0.3.79リリース](https://github.com/trip350z/FBConsole/releases/tag/v0.3.79) で配布しています。これらはUI更新前の版です。今回のUI更新版についてはWindowsでビルドと実画面を確認しており、Linuxのビルド・表示確認は未実施です。
+Firebirdクライアントは別途必要です。Windowsは64ビット版fbclient.dllを指定します。
+LinuxはQt6、libQt6Pas.so.6、Firebirdクライアント等が必要です。
+設定は実行フォルダーのconfigに保存するため、書き込み可能な場所へ配置してください。
 
-| 配布ファイル | 内容 |
-| --- | --- |
-| FBConsole-0.3.79-win64-SetupBuilder.exe | Windows 64ビット版の日本語セットアップ。本体とガイドを同梱 |
-| FBConsole-0.3.79-linux-x86_64-qt6.tar.gz | Linux x86_64 / Qt6版。本体、アイコン、ガイドを同梱 |
-| FBConsole_UsersGuide_ja_0.3.79.pdf | 実画面と操作説明を掲載した日本語ガイド |
-| SHA256SUMS.txt | 配布ファイルのハッシュ |
+Windowsセットアップはインストール先とショートカットを選べます。
+任意の日本語フォルダーへのインストール、再インストール時の設定保持、アンインストールを確認済みです（ウィザードの画面操作は未確認）。
+自動コミット修正はFirebird 5.0.4 / Linuxで6ケースを実行し、Windowsでは本体とテストのコンパイルを確認しました。
+
+ローカル配布物は `output/FBConsole-native-forms-*`、セットアップは `output/installer/FBConsole-0.3.80-win64-SetupBuilder.exe` です。
+`./build-installer.ps1` で隣接するSetupBuilderを使って生成します。同じ出力EXE・payloadがある場合は先に別名へ移してから実行します。
+
+## 旧版
+
+[0.3.79 UI更新1](https://github.com/trip350z/FBConsole/releases/tag/v0.3.79-ui1)と
+[0.3.79](https://github.com/trip350z/FBConsole/releases/tag/v0.3.79)は過去のリリースです。
+自動コミットの途中失敗に関する今回の修正は含まれません。
 
 ## UI更新1の変更
 
@@ -50,7 +75,7 @@ Windowsでビルド、設定の保存・復元、Firebird 5のテスト用DBで�
 
 ## Windowsで使う
 
-セットアップEXEを実行し、ウィザードでインストール先を選びます。スタートメニューから起動し、接続設定でFirebird 5の64ビット版 **fbclient.dll** を指定してください。Firebirdクライアントは別途用意します。
+0.3.80のZIP版は書き込み可能なフォルダーへ展開して **FBConsole.exe** を実行します。接続設定でFirebirdの64ビット版 **fbclient.dll** を指定してください。Firebirdクライアントは別途用意します。
 
 セットアップは、ワークスペースのSetupBuilder（Inno Setupを利用）で作成しています。
 
@@ -72,7 +97,7 @@ cd FBConsole-0.3.79-linux-x86_64-qt6
 
 初回起動時の接続先は空です。設定は実行ファイルの隣の **config/connections.ini** に保存するため、実行フォルダーに書き込み権限が必要です。パスワードは保存しません。リモートDBのパスはサーバー上のパスを指定します。
 
-[日本語ユーザーズガイド](docs/FBConsole_UsersGuide_ja_0.3.79.pdf)に、画面と操作手順を掲載しています。
+[日本語ユーザーズガイド](docs/FBConsole_UsersGuide_ja_0.3.80.pdf)に、画面と操作手順を掲載しています。
 
 ## コンソールのオプション
 
@@ -102,7 +127,8 @@ LinuxではLCLのQt6ユニットとバインディングを用意して、次を
 sh build-linux.sh qt6
 ```
 
-生成先は **bin/** です。GTK2向けは `sh build-linux.sh gtk2` でビルドできます。
+生成先は **bin/** です。GTK2向けは `sh build-linux.sh gtk2` でビルドできます（0.3.80のGUI検証はQt6）。
+フォームはプロジェクト直下の同名 `.pas` / `.lfm` をF12で切り替えて編集します。部品の追加とイベント編集も通常のLazarusと同じです。独自の配置反映処理や生成スクリプトは使用しません。[編集手順](forms/README.md)を参照してください。
 
 ## 現在の制限
 

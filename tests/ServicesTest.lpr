@@ -1,12 +1,12 @@
 program ServicesTest;
 {$mode objfpc}{$H+}
-uses SysUtils,SQLDBLib,IBConnection,SQLDB,FirebirdServices;
+uses FBConnectionCompat,SysUtils,SQLDBLib,IBConnection,SQLDB,FirebirdServices;
 var L:TSQLDBLibraryLoader;C:TIBConnection;T:TSQLTransaction;Q:TSQLQuery;Source,Backup,Restored:string;
 begin
   if ParamCount<>4 then raise Exception.Create('ServicesTest <client library> <scratch database> <new backup> <new restored database>');
   Source:=ExpandFileName(ParamStr(2));Backup:=ExpandFileName(ParamStr(3));Restored:=ExpandFileName(ParamStr(4));
   if FileExists(Backup) or FileExists(Restored) then raise Exception.Create('Refusing to reuse output files');
-  L:=TSQLDBLibraryLoader.Create(nil);C:=TIBConnection.Create(nil);T:=TSQLTransaction.Create(nil);Q:=TSQLQuery.Create(nil);
+  L:=TSQLDBLibraryLoader.Create(nil);C:=TFBCompatibleConnection.Create(nil);T:=TSQLTransaction.Create(nil);Q:=TSQLQuery.Create(nil);
   try
     L.ConnectionType:='Firebird';L.LibraryName:=ParamStr(1);L.Enabled:=True;
     RunService('service_mgr','SYSDBA','','',Source,Backup,soBackup,nil);

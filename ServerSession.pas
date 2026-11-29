@@ -7,6 +7,8 @@ interface
 uses Classes, ConnectionSettings, ibase60dyn;
 
 type
+  TServerUser=record UserName,FirstName,MiddleName,LastName:string;end;
+  TServerUsers=array of TServerUser;
   TServerSession=class
   private
     FHandle:isc_svc_handle;
@@ -19,6 +21,8 @@ type
     destructor Destroy;override;
     procedure Login(const Settings:TConnectionSettings;const UserName,Password,Role:string);
     procedure Logout;
+    procedure ReadUsers(out Users:TServerUsers);
+    procedure ChangeUser(Action:Integer;const UserName,Password,FirstName,MiddleName,LastName:string);
     function IsLoggedIn:Boolean;
     function Matches(const Settings:TConnectionSettings):Boolean;
     function GetLoginCredentials(const Settings:TConnectionSettings;out UserName,Password,Role:string):Boolean;
@@ -104,7 +108,7 @@ begin
     Chr(isc_spb_user_name)+Chr(Length(UserName))+UserName+
     Chr(isc_spb_password)+Chr(Length(Password))+Password;
   if Role<>'' then SPB:=SPB+Chr(isc_spb_sql_role_name)+Chr(Length(Role))+Role;
-  SPB:=SPB+Chr(118)+Chr(0);
+  // Login carries no filenames; omit the UTF8 filename flag for 2.1 servers.
   FillChar(Status,SizeOf(Status),0);FHandle:=0;
   InitialiseIBase60(AnsiString(Settings.ClientLibrary));FLoaded:=True;
   try
@@ -116,6 +120,62 @@ begin
     FHandle:=0;FUserName:='';FPassword:='';FRole:='';raise;
   end;
   SPB:='';
+end;
+
+procedure TServerSession.ReadUsers(out Users:TServerUsers);
+var Status:array[0..19]of ISC_STATUS;Buffer:array[0..65534]of Byte;
+    Request:string;P,Limit,L,Current:Integer;Tag:Byte;Value:string;
+ function ReadString:string;
+ begin
+  if P+2>Limit then raise Exception.Create('ユーザー情報の長さが不正です。');
+  L:=Buffer[P]+(Integer(Buffer[P+1])shl 8);Inc(P,2);
+  if P+L>Limit then raise Exception.Create('ユーザー情報の範囲が不正です。');
+  SetString(Result,PChar(@Buffer[P]),L);Inc(P,L);
+ end;
+begin
+ if not IsLoggedIn then raise Exception.Create('サーバーへログインしてください。');
+ SetLength(Users,0);FillChar(Status,SizeOf(Status),0);
+ Request:=Chr(isc_action_svc_display_user);
+ Check(isc_service_start(@Status[0],@FHandle,nil,Length(Request),PChar(Request)),Status);
+ Request:=Chr(isc_info_svc_get_users);FillChar(Buffer,SizeOf(Buffer),0);
+ Check(isc_service_query(@Status[0],@FHandle,nil,0,nil,1,PChar(Request),SizeOf(Buffer),PChar(@Buffer[0])),Status);
+ if Buffer[0]<>isc_info_svc_get_users then raise Exception.Create('ユーザー情報を取得できませんでした。');
+ Limit:=3+Buffer[1]+(Integer(Buffer[2])shl 8);
+ if Limit>=SizeOf(Buffer) then raise Exception.Create('ユーザー情報の応答が大きすぎます。');
+ if Buffer[Limit]=isc_info_truncated then raise Exception.Create('ユーザー一覧が応答上限を超えました。');
+ P:=3;Current:=-1;
+ while P<Limit do begin
+  Tag:=Buffer[P];Inc(P);if Tag=isc_info_end then Break;
+  if Tag in [isc_spb_sec_userid,isc_spb_sec_groupid,13]then begin Inc(P,4);Continue;end;
+  Value:=ReadString;
+  if Tag=isc_spb_sec_username then begin Current:=Length(Users);SetLength(Users,Current+1);Users[Current].UserName:=Value;end
+  else if Current>=0 then case Tag of
+   isc_spb_sec_firstname:Users[Current].FirstName:=Value;
+   isc_spb_sec_middlename:Users[Current].MiddleName:=Value;
+   isc_spb_sec_lastname:Users[Current].LastName:=Value;
+  end;
+ end;
+end;
+procedure TServerSession.ChangeUser(Action:Integer;const UserName,Password,FirstName,MiddleName,LastName:string);
+var Status:array[0..19]of ISC_STATUS;Request:string;
+ function Item(Tag:Byte;const Value:string):string;
+ begin
+  if Length(Value)>255 then raise Exception.Create('ユーザー情報は255バイト以内で指定してください。');
+  Result:=Chr(Tag)+Chr(Length(Value)and 255)+Chr(Length(Value)shr 8)+Value;
+ end;
+begin
+ if not IsLoggedIn then raise Exception.Create('サーバーへログインしてください。');
+ if(Length(UserName)>31)or(Trim(UserName)='')then raise Exception.Create('2.xのユーザー名は1〜31バイトで指定してください。');
+ if Length(Password)>8 then raise Exception.Create('2.xのLegacy認証パスワードは8バイト以内で指定してください。');
+ case Action of 1:Request:=Chr(isc_action_svc_add_user);2:Request:=Chr(isc_action_svc_modify_user);3:Request:=Chr(isc_action_svc_delete_user);
+  else raise Exception.Create('ユーザー操作が不正です。');end;
+ Request:=Request+Item(isc_spb_sec_username,UserName);
+ if Action<>3 then begin
+  if Password<>'' then Request:=Request+Item(isc_spb_sec_password,Password);
+  Request:=Request+Item(isc_spb_sec_firstname,FirstName)+Item(isc_spb_sec_middlename,MiddleName)+Item(isc_spb_sec_lastname,LastName);
+ end;
+ FillChar(Status,SizeOf(Status),0);
+ Check(isc_service_start(@Status[0],@FHandle,nil,Length(Request),PChar(Request)),Status);
 end;
 
 procedure TServerSession.Logout;
