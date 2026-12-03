@@ -4,7 +4,7 @@ unit ConsoleImages;
 
 interface
 
-uses Classes, SysUtils, Types, Graphics, Controls, ImgList, ComCtrls {$IFDEF WINDOWS}, Windows{$ENDIF};
+uses Classes, SysUtils, Graphics, Controls, ImgList, ComCtrls;
 
 const
   icServer=0; icDatabase=1; icFolder=2; icTable=3; icView=4; icProcedure=5;
@@ -30,12 +30,12 @@ const
   CInk = $0054493F;         // Slate outline; all ordinary symbols use this color.
   COnline = $0052971E;      // RGB(30,151,82)
   COffline = $003939D8;     // RGB(216,57,57)
-  CTransparent = $00FDF9F7; // Matches the light workspace behind antialiased edges.
-  RenderScale = 4;
+  CTransparent = $00FDF9F7; // Color key for the oversampled artwork.
+  RenderScale = 8;
 
 function CreateConsoleImages(AOwner: TComponent; IconSize: Integer): TImageList;
 var
-  Source, Scaled: Graphics.TBitmap;
+  Source: Graphics.TBitmap;
   C: TCanvas;
   K: Integer;
 
@@ -183,12 +183,13 @@ begin
   Result := TImageList.Create(AOwner);
   Result.Width := IconSize;
   Result.Height := IconSize;
+  Result.Scaled := True;
+  Result.RegisterResolutions([IconSize * 5 div 4, IconSize * 3 div 2,
+    IconSize * 2, IconSize * 3]);
   Source := Graphics.TBitmap.Create;
-  Scaled := Graphics.TBitmap.Create;
   try
     // Use the same oversampled paths on Windows and Linux, including 16px tabs.
     Source.SetSize(20 * RenderScale, 20 * RenderScale);
-    Scaled.SetSize(IconSize, IconSize);
     C := Source.Canvas;
     for K := 0 to ConsoleIconCount - 1 do begin
       C.Brush.Style := bsSolid;
@@ -291,18 +292,10 @@ begin
         icPrint: begin Box(5, 2, 15, 8); Box(2, 7, 18, 15); Box(5, 12, 15, 19); Line(14, 10, 15, 10); end;
         icBlobFilter: Path([2, 3, 18, 3, 12, 10, 12, 16, 8, 18, 8, 10], True);
       end;
-      Scaled.Canvas.Brush.Style := bsSolid;
-      Scaled.Canvas.Brush.Color := CTransparent;
-      Scaled.Canvas.FillRect(0, 0, IconSize, IconSize);
-      {$IFDEF WINDOWS}
-      SetStretchBltMode(Scaled.Canvas.Handle, HALFTONE);
-      SetBrushOrgEx(Scaled.Canvas.Handle, 0, 0, nil);
-      {$ENDIF}
-      Scaled.Canvas.StretchDraw(Types.Rect(0, 0, IconSize, IconSize), Source);
-      Result.AddMasked(Scaled, CTransparent);
+      // Let the image list apply transparency before resampling each resolution.
+      Result.InsertMasked(Result.Count, Source, CTransparent);
     end;
   finally
-    Scaled.Free;
     Source.Free;
   end;
 end;

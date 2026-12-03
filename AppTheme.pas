@@ -268,6 +268,7 @@ procedure StyleControl(AControl: TControl);
 var
   I: Integer;
   C: TControl;
+  Tree: TTreeView;
   KeepMonoFont: Boolean;
 begin
   KeepMonoFont := SameText(AControl.Font.Name, 'Consolas');
@@ -293,9 +294,17 @@ begin
   end
   else if AControl is TTreeView then
   begin
-    TTreeView(AControl).BorderStyle:=bsNone;
-    TTreeView(AControl).Color := ThemeSurface;
-    TTreeView(AControl).Font.Color := ThemeText;
+    Tree := TTreeView(AControl);
+    Tree.BorderStyle := bsNone;
+    Tree.Color := ThemeSurface;
+    Tree.Font.Color := ThemeText;
+    // Theme services can draw light text over the fixed light surface.
+    Tree.Options := Tree.Options - [tvoThemedDraw];
+    Tree.SelectionColor := RGBToColor(40, 83, 130);
+    Tree.SelectionFontColor := clWhite;
+    Tree.ExpandSignType := tvestArrowFill;
+    Tree.ExpandSignColor := ThemeMuted;
+    Tree.TreeLineColor := ThemeMuted;
   end
   else if AControl is TListView then
   begin
