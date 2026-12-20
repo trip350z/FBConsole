@@ -9,6 +9,7 @@ type
   TConsolePreferences=record AutoCommit,UpperIdentifiers:Boolean;FontName,SQLFontName:string;FontSize,SQLFontSize:Integer;Syntax:array[0..SyntaxCount-1]of TSyntaxPreference;end;
 var Preferences:TConsolePreferences;
 procedure Defaults(out Value:TConsolePreferences);
+function ConsoleConfigDir:string;
 procedure LoadPreferences;
 procedure StorePreferences(const Value:TConsolePreferences);
 procedure ApplyEditor(Editor:TSynEdit;const Value:TConsolePreferences);
@@ -19,8 +20,19 @@ function UppercaseIdentifiers(const SQL:string):string;
 implementation
 uses IniFiles, StdCtrls;
 var Loaded:Boolean=False;
+function ConsoleConfigDir:string;
+begin
+  {$IFDEF LINUX}
+  Result := GetEnvironmentVariable('XDG_CONFIG_HOME');
+  if Copy(Result,1,1) <> '/' then
+    Result := IncludeTrailingPathDelimiter(GetUserDir) + '.config';
+  Result := IncludeTrailingPathDelimiter(Result) + 'fbconsole/';
+  {$ELSE}
+  Result := ExtractFilePath(ParamStr(0)) + 'config' + PathDelim;
+  {$ENDIF}
+end;
 function FileName:string;
-begin Result:=ExtractFilePath(ParamStr(0))+'config'+PathDelim+'options.ini';end;
+begin Result:=ConsoleConfigDir+'options.ini';end;
 procedure Defaults(out Value:TConsolePreferences);
 var I:Integer;
 begin

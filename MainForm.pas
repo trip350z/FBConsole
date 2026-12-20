@@ -319,7 +319,7 @@ constructor TConsoleForm.Create(AOwner:TComponent);
 var I:TIniFile;K:Integer;C:TComponent;
 begin
   inherited Create(AOwner);
-  FConfig := ExpandFileName(ExtractFilePath(ParamStr(0)) + 'config/connections.ini');
+  FConfig := ConsoleConfigDir + 'connections.ini';
   if not ForceDirectories(ExtractFileDir(FConfig)) then
     raise Exception.Create(UTF8Encode('設定フォルダーを作成できません: ')+ExtractFileDir(FConfig));
   FProfiles := TStringList.Create;FProfiles.OwnsObjects:=True;

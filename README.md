@@ -17,6 +17,25 @@ Firebird 2.1 / 2.5 / 3 / 4 / 5のWindows / Linux向けデータベース管理�
 [LFMの編集方法](forms/README.md)、[日本語ユーザーズガイド](docs/FBConsole_UsersGuide_ja_0.3.80.pdf)、[検証記録](docs/compatibility-0.3.80.md)を参照してください。
 WindowsではFirebird 2.1.7、2.5.9、3.0.14、4.0.7、5.0.4でSQL・テーブル編集とサービス操作を確認。
 LinuxではUbuntu 26.04 / Qt6でビルド・起動とFirebird 5.0.4のSQL・テーブル回帰を確認しています。
+## Ubuntu 26.04 LTS（amd64）用パッケージ
+
+[FBConsole 0.3.80-1 をダウンロード（.deb）](https://github.com/trip350z/FBConsole/raw/main/packages/ubuntu/fbconsole_0.3.80-1_amd64.deb) ・ [SHA-256](packages/ubuntu/SHA256SUMS.txt)
+
+ダウンロード先で次のコマンドを実行し、アプリ一覧から FBConsole を起動します。
+
+```bash
+sudo apt install ./fbconsole_0.3.80-1_amd64.deb
+```
+
+DB接続にはFirebirdクライアントが必要です。未導入の場合は `sudo apt install libfbclient2` で導入できます。
+パッケージの削除には `sudo apt remove fbconsole` を使います。
+
+このソースからビルドしたLinux版の設定先は `~/.config/fbconsole/`（XDG_CONFIG_HOME指定時はその配下のfbconsole）です。
+旧版から移行する場合はアプリを終了し、既存の設定をバックアップしてから旧config内のconnections.iniとoptions.iniをコピーしてください。
+日本語ガイドは `/usr/share/doc/fbconsole/` にあります。
+再ビルドにはLazarus、FPC、Qt6 LCL、libqt6pas6、Python 3とPillow、binutils、dpkgが必要です。
+`./build-deb.sh` を実行するとプロジェクトの親ディレクトリに.debが生成されます。
+
 ## 0.3.80のダウンロード
 
 [開発版リリース](https://github.com/trip350z/FBConsole/releases/tag/v0.3.80)から取得できます。
@@ -32,7 +51,7 @@ LinuxではUbuntu 26.04 / Qt6でビルド・起動とFirebird 5.0.4のSQL・テ�
 
 Firebirdクライアントは別途必要です。Windowsは64ビット版fbclient.dllを指定します。
 LinuxはQt6、libQt6Pas.so.6、Firebirdクライアント等が必要です。
-設定は実行フォルダーのconfigに保存するため、書き込み可能な場所へ配置してください。
+上記のWindows版とLinux tar.gz版の設定は実行フォルダーのconfigに保存するため、書き込み可能な場所へ配置してください。
 
 Windowsセットアップはインストール先とショートカットを選べます。
 任意の日本語フォルダーへのインストール、再インストール時の設定保持、アンインストールを確認済みです（ウィザードの画面操作は未確認）。
@@ -95,7 +114,7 @@ cd FBConsole-0.3.79-linux-x86_64-qt6
 
 ## 接続設定と操作ガイド
 
-初回起動時の接続先は空です。設定は実行ファイルの隣の **config/connections.ini** に保存するため、実行フォルダーに書き込み権限が必要です。パスワードは保存しません。リモートDBのパスはサーバー上のパスを指定します。
+初回起動時の接続先は空です。設定はLinuxのdeb版では上記のユーザー設定先、それ以外の配布版では実行ファイルの隣の **config/connections.ini** に保存します。パスワードは保存しません。リモートDBのパスはサーバー上のパスを指定します。
 
 [日本語ユーザーズガイド](docs/FBConsole_UsersGuide_ja_0.3.80.pdf)に、画面と操作手順を掲載しています。
 
@@ -105,7 +124,7 @@ cd FBConsole-0.3.79-linux-x86_64-qt6
 
 「コンソール → ハイライト・オプション」でSQLの要素別の前景・背景色、太字・斜体・下線、SQLフォントをプレビュー付きで変更できます。設定は対話型SQLとテーブルのSQL文表示へ反映します。引用符内の文字列・識別子とコメントは大文字化しません。
 
-設定は実行ファイルの隣の **config/options.ini** に保存します。「適用」は保存して開いたまま、「OK」は保存して閉じます。「キャンセル」は最後に適用してからの変更を破棄します。テーブル画面の編集トランザクションは独立しています。
+設定はLinuxのdeb版では上記のユーザー設定先、それ以外の配布版では実行ファイルの隣の **config/options.ini** に保存します。「適用」は保存して開いたまま、「OK」は保存して閉じます。「キャンセル」は最後に適用してからの変更を破棄します。テーブル画面の編集トランザクションは独立しています。
 
 ## テーブルのプロパティとパーミッション
 
